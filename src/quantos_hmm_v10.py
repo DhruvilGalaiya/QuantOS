@@ -9,7 +9,6 @@ import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
 from hmmlearn.hmm import GaussianHMM
-from sqlalchemy import create_engine, text
 from scipy.optimize import linear_sum_assignment
 
 warnings.filterwarnings("ignore")
@@ -65,7 +64,18 @@ DATABASE_URL = os.getenv(
     "postgresql+psycopg2://dhruvil@localhost:5432/quantos",
 )
 
-ENGINE = create_engine(DATABASE_URL)
+_ENGINE = None
+
+
+def _engine():
+    """PostgreSQL connection, opened on first use. The model math below needs no database, so the production jobs
+    (which import this module for its HMM functions) run where sqlalchemy/psycopg2 are not installed."""
+    global _ENGINE
+    if _ENGINE is None:
+        from sqlalchemy import create_engine
+
+        _ENGINE = create_engine(DATABASE_URL)
+    return _ENGINE
 
 SYMBOLS = [
     "NIFTY50",
@@ -139,6 +149,8 @@ FINAL_PERIOD = (
 # ============================================================
 
 def load_symbol_data(symbol: str) -> pd.DataFrame:
+    from sqlalchemy import text
+
     query = text("""
         SELECT
             timestamp,
@@ -162,7 +174,7 @@ def load_symbol_data(symbol: str) -> pd.DataFrame:
         ORDER BY timestamp
     """)
 
-    df = pd.read_sql(query, ENGINE, params={"symbol": symbol})
+    df = pd.read_sql(query, _engine(), params={"symbol": symbol})
 
     if df.empty:
         raise ValueError(f"No PostgreSQL data found for {symbol}")
