@@ -1,3 +1,4 @@
+import { Logo } from "@/components/Logo";
 import { Moon, Search, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
@@ -140,9 +141,7 @@ export function Shell() {
       <header className="sticky top-0 z-30 border-b border-line bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
         <div className="flex h-12 items-center gap-6 px-4 md:px-5">
           <NavLink to="/" className="flex items-center gap-2" aria-label="QuantOS home">
-            <svg viewBox="0 0 32 32" className="size-5" aria-hidden>
-              <path d="M5 22 L12.5 14.5 L18 18.5 L27 8.5" fill="none" stroke="var(--accent-saffron)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <Logo className="size-6" />
             <span className="font-display text-[17px] font-semibold tracking-tight">QuantOS</span>
           </NavLink>
           <Ticker />

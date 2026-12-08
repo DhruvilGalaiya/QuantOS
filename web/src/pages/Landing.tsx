@@ -4,6 +4,7 @@
   surface). Moments: the scroll-revealed principle statement and the live pipeline. Every visual is the product's
   own UI fed by today's real data (static JSON on the public site, the gateway in development).
 */
+import { Logo } from "@/components/Logo";
 import type { IndexBrief, Today } from "@quantos/types";
 import { ArrowUpRight } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -36,13 +37,6 @@ function useReducedMotion() {
   return reduce;
 }
 
-function Mark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <path d="M5 22 L12.5 14.5 L18 18.5 L27 8.5" fill="none" stroke="var(--accent-saffron)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 // ------------------------------------------------------------------ nav
 function Nav() {
@@ -62,7 +56,7 @@ function Nav() {
     >
       <div className="wrap flex h-16 items-center gap-8">
         <Link to="/" className="flex min-h-11 items-center gap-2.5" aria-label="QuantOS home">
-          <Mark className="size-6" />
+          <Logo className="size-7" />
           <span className="font-headline text-[19px] font-semibold tracking-tight">QuantOS</span>
         </Link>
         <nav aria-label="Sections" className="hidden items-center gap-7 text-[14px] text-muted-foreground md:flex">
@@ -658,7 +652,7 @@ function Close({ asOf }: { asOf: string | null | undefined }) {
         <div className="wrap grid gap-6 md:grid-cols-[1fr_auto]">
           <div>
             <Link to="/" className="inline-flex min-h-11 items-center gap-2 text-foreground" aria-label="QuantOS home">
-              <Mark className="size-5" />
+              <Logo className="size-6" />
               <span className="font-headline text-[17px] font-semibold">QuantOS</span>
             </Link>
             <p className="mt-1 max-w-[64ch] text-[13px] text-faint">

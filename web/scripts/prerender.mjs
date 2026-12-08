@@ -69,7 +69,7 @@ const AUTHOR = { "@type": "Person", name: "Dhruvil Galaiya", url: "https://githu
 
 /** schema.org data for search engines: the site on the home page, each other page as part of it. */
 function jsonLd(path, url, title, description) {
-  const site = { "@type": "WebSite", "@id": `${SITE}/#site`, name: "QuantOS", url: `${SITE}/`, description: pages.get("").description, author: AUTHOR, inLanguage: "en" };
+  const site = { "@type": "WebSite", "@id": `${SITE}/#site`, name: "QuantOS", url: `${SITE}/`, image: `${SITE}/icon-512.png`, description: pages.get("").description, author: AUTHOR, inLanguage: "en" };
   const data = path
     ? { "@context": "https://schema.org", "@type": "WebPage", name: title, description, url, isPartOf: site, author: AUTHOR }
     : { "@context": "https://schema.org", ...site };
@@ -87,7 +87,12 @@ function render(path, { title, description }) {
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    `<meta property="og:image" content="${SITE}/og-image.png" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="The QuantOS logo, a gold Q" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:image" content="${SITE}/og-image.png" />`,
     jsonLd(path, url, title, description),
   ].join("\n    ");
   return template
