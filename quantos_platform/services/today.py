@@ -1,5 +1,5 @@
 """
-Today page service: one JSON payload for the market brief (NIFTY 50 and NIFTY BANK).
+Today page service: one JSON payload for the market brief (NIFTY 50, NIFTY BANK and SENSEX).
 
 Reads analytics/today.json (built by the analytics job), the Market States and Risk artifacts, the news
 calendar and the daily price history. Adds the page-level wording the Streamlit Today page used to compute
@@ -9,11 +9,13 @@ Text fields may contain **bold** markers; the frontend renders them as emphasis.
 
 from __future__ import annotations
 
+import pandas as pd
+
 from quantos_platform.analytics import load_daily, read_json
 from quantos_platform.analytics.risk import MC_DAYS, MC_PATHS
 from quantos_platform.services.common import REGIME_LABEL, STATE_LABEL, corr_word, freshness, level_word, ordinal
 
-HISTORY_SESSIONS = 260       # about one year of daily closes for the price chart
+HISTORY_SESSIONS = 1260      # about five years of daily closes for the price chart (1M to 5Y buttons)
 UNUSUAL_P = 0.05             # an event's base rate counts as unusual below this p-value ...
 UNUSUAL_MIN_N = 10           # ... and with at least this many past cases
 
@@ -73,8 +75,7 @@ def _events(symbols: dict) -> list[dict]:
     return sorted(rows, key=lambda x: x["date"], reverse=True)
 
 
-def _readings(symbols: dict) -> list[str]:
-    v = (symbols.get("NIFTY_50") or {}).get("vol") or {}
+def _nifty_lines(v: dict, risk: dict) -> list[str]:
     lines = []
     if v.get("vix") is not None:
         lines.append(
@@ -87,7 +88,6 @@ def _readings(symbols: dict) -> list[str]:
         lines.append(f"GARCH puts NIFTY's expected volatility over the next 21 sessions at "
                      f"**{v['garch_21d'] * 100:.1f}%**, against a long-run level of "
                      f"{(v.get('garch_long_run') or 0) * 100:.1f}%.")
-    risk = read_json("risk.json")
     if (risk.get("tail") or {}).get("NIFTY_50"):
         f95 = risk["tail"]["NIFTY_50"]["fhs"]["0.95"]
         rn = risk["now"]
@@ -96,6 +96,43 @@ def _readings(symbols: dict) -> list[str]:
                      f"{corr_word(rn['avg_corr_pct'])} level and market turbulence is at the "
                      f"{rn['turbulence_pct'] * 100:.0f}th percentile.")
     return lines
+
+
+def _index_lines(symbol: str, name: str, d: dict, risk: dict) -> list[str]:
+    """The same three readings for an index without its own VIX: realized vs option-implied, GARCH, tail risk."""
+    v, imp = d.get("vol") or {}, d.get("implied") or {}
+    lines = []
+    if v.get("rv21") is not None:
+        line = f"{name}'s realized volatility is **{v['rv21'] * 100:.1f}%**"
+        if v.get("rv21_percentile") is not None:
+            line += f", {level_word(v['rv21_percentile'])} for its history (the {ordinal(v['rv21_percentile'])})"
+        line += "."
+        if imp.get("atm_iv") and v.get("garch_21d"):
+            gap = imp["atm_iv"] - v["garch_21d"]
+            exp = pd.Timestamp(imp['expiry']).strftime('%a %d %b')
+            line += (f" At-the-money options to {exp} price **{imp['atm_iv'] * 100:.1f}%** a year, "
+                     f"**{abs(gap) * 100:.1f}** volatility points {'above' if gap >= 0 else 'below'} the GARCH estimate.")
+        lines.append(line)
+    if v.get("garch_21d"):
+        lines.append(f"GARCH puts {name}'s expected volatility over the next 21 sessions at "
+                     f"**{v['garch_21d'] * 100:.1f}%**, against a long-run level of "
+                     f"{(v.get('garch_long_run') or 0) * 100:.1f}%.")
+    tail = (risk.get("tail") or {}).get(symbol)
+    if tail:
+        f95 = tail["fhs"]["0.95"]
+        lines.append(f"At today's volatility, {name} falls **{f95['var'] * 100:.1f}%** or more on about one day in "
+                     f"twenty (₹{f95['var'] * 1e5:,.0f} per ₹1 lakh).")
+    return lines
+
+
+def _readings(symbols: dict) -> list[dict]:
+    risk = read_json("risk.json")
+    out = []
+    for sym, d in symbols.items():
+        lines = _nifty_lines(d.get("vol") or {}, risk) if sym == "NIFTY_50" else _index_lines(sym, d["name"], d, risk)
+        if lines:
+            out.append({"symbol": sym, "name": d["name"], "lines": lines})
+    return out
 
 
 def _risk() -> dict | None:

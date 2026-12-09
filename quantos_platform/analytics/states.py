@@ -21,7 +21,7 @@ import pandas as pd
 from quantos_platform.analytics import TRADING_DAYS, load_daily, write_frame, write_json
 from quantos_platform.analytics.volatility import load_vix
 
-STATE_SYMBOLS = {"NIFTY_50": "NIFTY 50", "NIFTY_BANK": "NIFTY BANK"}
+STATE_SYMBOLS = {"NIFTY_50": "NIFTY 50", "NIFTY_BANK": "NIFTY BANK", "SENSEX": "SENSEX"}
 STATES = ["CALM", "NORMAL", "STRESSED"]
 SWITCH_PROB = 0.6
 MIN_TRAIN_YEARS = 2

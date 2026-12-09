@@ -706,6 +706,15 @@ export interface components {
             /** History */
             history: components["schemas"]["SeriesPoint"][];
         };
+        /** IndexReading */
+        IndexReading: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string;
+            /** Lines */
+            lines: string[];
+        };
         /** JobRun */
         JobRun: {
             /** Job */
@@ -1574,7 +1583,7 @@ export interface components {
             /** Indices */
             indices: components["schemas"]["IndexBrief"][];
             /** Readings */
-            readings: string[];
+            readings: components["schemas"]["IndexReading"][];
             risk?: components["schemas"]["Risk"] | null;
             /** Events */
             events: components["schemas"]["EventHit"][];

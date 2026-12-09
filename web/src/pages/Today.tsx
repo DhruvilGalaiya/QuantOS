@@ -1,8 +1,10 @@
 import type { IndexBrief, NewsEvent, Today as TodayData } from "@quantos/types";
 import { Subscribe } from "@/components/Subscribe";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
 import { PriceCone } from "@/components/charts/PriceCone";
-import { ErrorBox, Note, PageHeader, Panel, Pill, Rich, Section, Skeleton, StatList, type StatRow, TableFrame, Term } from "@/components/kit";
+import { ErrorBox, Note, Panel, Pill, Rich, Section, Skeleton, StatList, type StatRow, TableFrame, Term } from "@/components/kit";
 import { DATA_SOURCE, useRoute } from "@/lib/api";
 import { DASH, day, level, pct, pts, rupees, share, stamp, tone } from "@/lib/format";
 import { ALL_NAV } from "@/lib/nav";
@@ -59,14 +61,29 @@ function indexRows(i: IndexBrief): StatRow[] {
   return rows;
 }
 
-export function IndexPanel({ i, heading: H = "h2" }: { i: IndexBrief; heading?: "h2" | "h3" }) {
+/** One index: price, regime and state, the chart with the option-implied range, and its numbers.
+ * `wide` is the full-width Today layout (taller chart, numbers in two columns, `picker` top right). */
+export function IndexPanel({ i, heading: H = "h2", wide = false, picker }: { i: IndexBrief; heading?: "h1" | "h2" | "h3"; wide?: boolean; picker?: ReactNode }) {
   const m = i.market;
   const t = tone(m.change_pct);
+  const rows = indexRows(i);
+  const half = Math.ceil(rows.length / 2);
   return (
     <Panel className="min-w-0 p-4 sm:p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <H className="text-[15px] font-medium text-muted-foreground">{i.name}</H>
-        <div className="flex flex-wrap gap-2">
+      {wide ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <H className="flex flex-wrap items-baseline gap-x-3 text-[15px] font-medium text-muted-foreground">
+            <span>{i.name}</span>
+            <span className="num">{level(m.close)}</span>
+            <span className={cn("num", t === "up" && "text-up", t === "down" && "text-down")}>{pct(m.change_pct, 2, true)}</span>
+          </H>
+          {picker}
+        </div>
+      ) : null}
+      <div className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2", wide && "mt-3")}>
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+          {!wide && <H className="text-[15px] font-medium text-muted-foreground">{i.name}</H>}
+          <div className="flex flex-wrap gap-2">
           {i.regime && (
             <Pill tone={REGIME_TONE[i.regime.regime as keyof typeof REGIME_TONE] ?? "muted"}>
               {i.regime.label} regime{i.regime.streak ? `, ${i.regime.streak} sessions` : ""}
@@ -77,15 +94,18 @@ export function IndexPanel({ i, heading: H = "h2" }: { i: IndexBrief; heading?: 
               {i.state.label}{i.state.streak ? ` for ${i.state.streak} sessions` : ""}
             </Pill>
           )}
+          </div>
         </div>
       </div>
-      <p className="mt-1 flex items-baseline gap-3">
-        <span className="num font-display text-[38px] font-semibold leading-none tracking-tight">{level(m.close)}</span>
-        <span className={cn("num text-[15px] font-medium", t === "up" && "text-up", t === "down" && "text-down")}>{pct(m.change_pct, 2, true)}</span>
-      </p>
+      {!wide && (
+        <p className="mt-1 flex items-baseline gap-3">
+          <span className="num font-display text-[38px] font-semibold leading-none tracking-tight">{level(m.close)}</span>
+          <span className={cn("num text-[15px] font-medium", t === "up" && "text-up", t === "down" && "text-down")}>{pct(m.change_pct, 2, true)}</span>
+        </p>
+      )}
 
       <div className="mt-5">
-        <PriceCone history={i.history} implied={i.implied} label={i.name} />
+        <PriceCone history={i.history} implied={i.implied} label={i.name} height={wide ? 380 : undefined} lastValue={!wide} />
         {i.implied && (
           <p className="mt-2 text-[12.5px] text-muted-foreground">
             <span className="mr-1.5 inline-block w-4 border-t border-dashed border-saffron align-middle" aria-hidden />
@@ -98,8 +118,35 @@ export function IndexPanel({ i, heading: H = "h2" }: { i: IndexBrief; heading?: 
         )}
       </div>
 
-      <StatList rows={indexRows(i)} className="mt-4 border-t border-line" />
+      {wide ? (
+        <div className="mt-4 grid border-t border-line lg:grid-cols-2 lg:gap-x-10">
+          <StatList rows={rows.slice(0, half)} />
+          <StatList rows={rows.slice(half)} className="max-lg:border-t max-lg:border-line" />
+        </div>
+      ) : (
+        <StatList rows={rows} className="mt-4 border-t border-line" />
+      )}
     </Panel>
+  );
+}
+
+function IndexPicker({ indices, value, onChange }: { indices: IndexBrief[]; value: string; onChange: (symbol: string) => void }) {
+  return (
+    <label className="relative inline-flex items-center">
+      <span className="sr-only">Index</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-10 cursor-pointer appearance-none rounded-md border border-line bg-panel-2 py-0 pl-3.5 pr-9 text-[14px] font-medium text-foreground outline-none transition-colors hover:border-faint focus-visible:border-saffron max-sm:text-[16px]"
+      >
+        {indices.map((i) => (
+          <option key={i.symbol} value={i.symbol}>
+            {i.name}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-3 size-4 text-muted-foreground" aria-hidden />
+    </label>
   );
 }
 
@@ -246,12 +293,6 @@ function News({ news }: { news: TodayData["news"] }) {
       ) : (
         <p className="text-muted-foreground">No major scheduled events in the next 7 days.</p>
       )}
-      {news.built_at && (
-        <Note>
-          Sources: Forex Factory (global releases), RBI and Federal Reserve meeting calendars, MoSPI release dates, the NSE corporate calendar (NIFTY 50 results) and the
-          option chain (expiries). Updated {stamp(news.built_at)}.
-        </Note>
-      )}
     </div>
   );
 }
@@ -260,16 +301,14 @@ function Loading() {
   return (
     <div aria-busy="true" aria-label="Loading today's brief">
       <Skeleton className="mb-8 h-14 max-w-xl" />
-      <div className="grid gap-5 xl:grid-cols-2">
-        <Skeleton className="h-[560px]" />
-        <Skeleton className="h-[560px]" />
-      </div>
+      <Skeleton className="h-[640px]" />
     </div>
   );
 }
 
 export function TodayPage() {
   const { data, error, isPending, refetch } = useRoute("today");
+  const [params, setParams] = useSearchParams();
   if (isPending) return <Loading />;
   if (error)
     return (
@@ -295,27 +334,28 @@ export function TodayPage() {
     );
 
   const deeper = ALL_NAV.filter((n) => n.to !== "/today");
+  const picked = data.indices.find((i) => i.symbol === params.get("index")) ?? data.indices[0];
+  const pick = (symbol: string) => setParams(symbol === data.indices[0].symbol ? {} : { index: symbol }, { replace: true, preventScrollReset: true });
   return (
     <>
-      <PageHeader title="Today">
-        Indian index markets at the close of {day(data.as_of, true)}: where prices sit, how much they move, and what option sellers are being paid. Measurements and base rates, not forecasts.
-      </PageHeader>
-
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        {data.indices.map((i) => (
-          <IndexPanel key={i.symbol} i={i} />
-        ))}
-      </div>
+      <IndexPanel key={picked.symbol} i={picked} heading="h1" wide picker={<IndexPicker indices={data.indices} value={picked.symbol} onChange={pick} />} />
 
       <ExpectedMoves indices={data.indices} />
 
       {data.readings.length > 0 && (
         <Section title="Reading the numbers">
-          <div className="max-w-[72ch] space-y-3 text-[15px] leading-relaxed text-muted-foreground">
-            {data.readings.map((r, k) => (
-              <p key={k}>
-                <Rich text={r} />
-              </p>
+          <div className="max-w-[72ch] space-y-7">
+            {data.readings.map((r) => (
+              <div key={r.symbol}>
+                <h3 className="text-[15px] font-semibold text-foreground">{r.name}</h3>
+                <div className="mt-2 space-y-3 text-[15px] leading-relaxed text-muted-foreground">
+                  {r.lines.map((line, k) => (
+                    <p key={k}>
+                      <Rich text={line} />
+                    </p>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </Section>

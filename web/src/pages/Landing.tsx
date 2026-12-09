@@ -177,7 +177,7 @@ function BriefFrame({ data }: { data: Today }) {
         <div className="horizon-line pointer-events-none absolute inset-x-[12%] -top-px h-px" aria-hidden />
         <div className="relative overflow-hidden rounded-xl border border-white/10 bg-background shadow-[0_40px_120px_-40px_rgb(239_164_58/0.35)]">
           <div className="grid grid-cols-1 gap-4 p-3 sm:p-5 xl:grid-cols-2">
-            {data.indices.map((i) => (
+            {data.indices.filter((i) => i.symbol !== "SENSEX").map((i) => (
               <IndexPanel key={i.symbol} i={i} heading="h3" />
             ))}
           </div>

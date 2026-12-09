@@ -11,7 +11,7 @@ import pandas as pd
 
 from quantos_platform.analytics import read_frame, read_json
 
-SYMBOLS = {"NIFTY_50": "NIFTY 50", "NIFTY_BANK": "NIFTY BANK"}
+SYMBOLS = {"NIFTY_50": "NIFTY 50", "NIFTY_BANK": "NIFTY BANK", "SENSEX": "SENSEX"}
 STATES = ["CALM", "NORMAL", "STRESSED"]
 LABEL = {"CALM": "Calm", "NORMAL": "Normal", "STRESSED": "Stressed"}
 

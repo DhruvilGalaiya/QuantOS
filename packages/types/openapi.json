@@ -2068,6 +2068,32 @@
     ],
     "title": "IndexBrief"
    },
+   "IndexReading": {
+    "properties": {
+     "symbol": {
+      "type": "string",
+      "title": "Symbol"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "lines": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Lines"
+     }
+    },
+    "type": "object",
+    "required": [
+     "symbol",
+     "name",
+     "lines"
+    ],
+    "title": "IndexReading"
+   },
    "JobRun": {
     "properties": {
      "job": {
@@ -5166,7 +5192,7 @@
      },
      "readings": {
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/IndexReading"
       },
       "type": "array",
       "title": "Readings"

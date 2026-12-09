@@ -155,13 +155,55 @@ def _earnings(start: pd.Timestamp, end: pd.Timestamp, status: dict) -> list[dict
     return out
 
 
+# One entry per release: Forex Factory lists every line of a release (Fed funds rate, statement, projections,
+# press conference; CPI m/m, y/y, core m/m, core y/y) and the official schedules list the same decision again.
+FAMILIES = [  # (keywords in the title, title shown for the whole release; {c} is the country)
+    (("fomc", "federal funds", "fed chair", "powell", "fed rate"), "US Fed rate decision (FOMC)"),
+    (("core pce", "pce price"), "{c} PCE inflation"),
+    (("cpi",), "{c} CPI inflation"),
+    (("ppi",), "{c} producer prices (PPI)"),
+    (("non-farm", "unemployment rate", "average hourly earnings"), "{c} jobs report"),
+    (("retail sales",), "{c} retail sales"),
+    (("gdp",), "{c} GDP growth"),
+    (("ecb", "main refinancing", "deposit facility"), "ECB rate decision"),
+    (("boe", "official bank rate", "mpc official bank rate", "monetary policy summary"), "Bank of England rate decision"),
+    (("boj", "policy rate", "monetary policy statement"), "Bank of Japan rate decision"),
+]
+OFFICIAL = ("Federal Reserve schedule", "RBI schedule", "Budget calendar")
+
+
+def _family(title: str) -> int | None:
+    t = title.lower()
+    return next((k for k, (keys, _) in enumerate(FAMILIES) if any(w in t for w in keys)), None)
+
+
+def _collapse(items: list[dict]) -> list[dict]:
+    """Merge the lines of one release into a single item, preferring the official schedule's entry."""
+    groups: dict = {}
+    for i in items:
+        f = _family(i["title"])
+        groups.setdefault((i["date"], i["country"], f if f is not None else i["title"]), []).append(i)
+    out = []
+    for (_, country, f), group in groups.items():
+        if len(group) == 1:
+            out.append(group[0])
+            continue
+        best = next((g for g in group if g["source"] in OFFICIAL), group[0])
+        title = best["title"] if best["source"] in OFFICIAL else FAMILIES[f][1].format(c=country)
+        times = sorted(g["time"] for g in group if g["time"])
+        out.append({**best, "title": title, "time": times[0] if times else best["time"],
+                    "impact": "High" if any(g["impact"] == "High" for g in group) else best["impact"]})
+    return out
+
+
 def build() -> dict:
     start = calendar.today_ist().normalize()
     end = start + pd.Timedelta(days=WINDOW_DAYS)
     status: dict = {}
     items = _forex_factory(status) + _india_macro(start, end) + _expiries() + _earnings(start, end, status)
     items = [i for i in items if start <= pd.Timestamp(i["date"]) <= end]
-    items = sorted({(i["date"], i["title"]): i for i in items}.values(), key=lambda i: (i["date"], i["time"] or "99"))
+    items = _collapse(list({(i["date"], i["title"]): i for i in items}.values()))
+    items = sorted(items, key=lambda i: (i["date"], i["time"] or "99"))
     out = {"built_at": pd.Timestamp.now(tz=settings.IST).isoformat(), "start": f"{start:%Y-%m-%d}",
            "end": f"{end:%Y-%m-%d}", "sources": status, "events": items}
     write_json("news_calendar.json", out)

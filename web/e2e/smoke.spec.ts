@@ -48,9 +48,14 @@ for (const route of ROUTES) {
 test("Today shows the exported closing levels", async ({ page, request, baseURL }) => {
   const today = await (await request.get(`${baseURL}data/v1/today.json`)).json();
   await page.goto("today/");
+  expect(today.indices.map((i: { symbol: string }) => i.symbol)).toEqual(["NIFTY_50", "NIFTY_BANK", "SENSEX"]);
+  // one index at a time, picked from the dropdown above the chart (NIFTY 50 first)
   for (const i of today.indices) {
+    await page.getByRole("combobox", { name: "Index" }).selectOption(i.symbol);
+    await expect(page.locator("main h1").first()).toContainText(i.name);
     await expect(page.getByText(inr(i.market.close)).first()).toBeVisible();
   }
+  for (const r of today.readings) await expect(page.getByRole("heading", { name: r.name, level: 3 })).toBeVisible();
 });
 
 test("Regimes headline matches the model's current regime", async ({ page, request, baseURL }) => {

@@ -6,9 +6,11 @@ import { day, level } from "@/lib/format";
 import { cssVar, useTheme } from "@/lib/theme";
 
 const PERIODS = [
+  { label: "1M", sessions: 21 },
   { label: "3M", sessions: 63 },
   { label: "6M", sessions: 126 },
   { label: "1Y", sessions: 260 },
+  { label: "5Y", sessions: 1260 },
 ] as const;
 
 type Hover = { time: string; value: number; band?: [number, number] } | null;
@@ -17,7 +19,8 @@ const timeStr = (t: Time) =>
   typeof t === "string" ? t : typeof t === "number" ? new Date((t as UTCTimestamp) * 1000).toISOString().slice(0, 10) : `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
 
 /** One year of closes with the option-implied ±1σ range drawn forward to expiry. */
-export function PriceCone({ history: full, implied, height = 240, label }: { history: SeriesPoint[]; implied: Implied | null | undefined; height?: number; label: string }) {
+/** `lastValue={false}` drops the last close beside the date (when the price is already shown above the chart); a hovered value still shows. */
+export function PriceCone({ history: full, implied, height = 240, label, lastValue = true }: { history: SeriesPoint[]; implied: Implied | null | undefined; height?: number; label: string; lastValue?: boolean }) {
   const el = useRef<HTMLDivElement>(null);
   const theme = useTheme((s) => s.theme);
   const [hover, setHover] = useState<Hover>(null);
@@ -81,7 +84,7 @@ export function PriceCone({ history: full, implied, height = 240, label }: { his
               </>
             ) : (
               <>
-                {day(shown.time, true)} <span className="num text-foreground">{level(shown.value)}</span>
+                {day(shown.time, true)} {(hover || lastValue) && <span className="num text-foreground">{level(shown.value)}</span>}
               </>
             ))}
         </p>

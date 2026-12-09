@@ -12,7 +12,7 @@ import numpy as np
 from quantos_platform.analytics import TRADING_DAYS, load_daily, read_json, write_json
 from quantos_platform.core import calendar, settings
 
-BRIEF_SYMBOLS = {"NIFTY_50": "NIFTY 50", "NIFTY_BANK": "NIFTY BANK"}
+BRIEF_SYMBOLS = {"NIFTY_50": "NIFTY 50", "NIFTY_BANK": "NIFTY BANK", "SENSEX": "SENSEX"}
 HEADLINE_HORIZON = "h21"
 
 

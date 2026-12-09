@@ -203,11 +203,17 @@ class Risk(Model):
     avg_corr_pct: float | None = None
 
 
+class IndexReading(Model):
+    symbol: str
+    name: str
+    lines: list[str]
+
+
 class Today(Model):
     as_of: str | None = None
     built: str | None = None
     indices: list[IndexBrief]
-    readings: list[str]
+    readings: list[IndexReading]
     risk: Risk | None = None
     events: list[EventHit]
     news: News

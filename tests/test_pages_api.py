@@ -101,7 +101,7 @@ def test_us_routes():
 
 # ------------------------------------------------------------------ states, events, risk, surface
 def test_unknown_ids_on_new_routes():
-    assert client.get("/internal/v1/states/SENSEX").status_code == 404
+    assert client.get("/internal/v1/states/NIFTY_IT").status_code == 404   # SENSEX has states since Dec 2026
     assert client.get("/internal/v1/events/NIFTY_IT").status_code == 404
     assert client.get("/internal/v1/surface/NIFTY_IT").status_code == 404
 
