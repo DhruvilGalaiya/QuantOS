@@ -149,7 +149,7 @@ export function SurfacePage() {
         aside={<Segmented label="Fit" options={[{ value: "svi", label: "SVI" }, { value: "sabr", label: "SABR" }]} value={model} onChange={setModel} />}
       >
         <Spot className="!p-2 sm:!p-4">
-          <Surface3D grid={{ k: data.grid.k, days: data.grid.days, iv: model === "svi" ? data.grid.svi : data.grid.sabr }} label={`${data.name} implied volatility surface, ${model.toUpperCase()} fit`} />
+          <Surface3D grid={{ k: data.grid.k, days: data.grid.days, iv: model === "svi" ? data.grid.svi : data.grid.sabr }} forwards={data.expiries.flatMap((e) => (e.forward ? [{ days: e.days, forward: e.forward }] : []))} label={`${data.name} implied volatility surface, ${model.toUpperCase()} fit`} />
         </Spot>
         <Reading>
           At the {day(ref.expiry)} expiry the 25-delta risk reversal is <b>{PTS(ref.rr25)}</b>, so {skewWord}; the butterfly is <b>{PTS(ref.bf25)}</b>, the extra charged for big moves either way.

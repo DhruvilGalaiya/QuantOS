@@ -2,7 +2,10 @@
 // with the release velocity and settles), arrow keys rotate too, hover reads the nearest grid point. It idles
 // with a slow turn until touched; reduced motion keeps it still.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Minus, Plus } from "lucide-react";
 import { useReducedMotion, useWidth } from "@/components/cine";
+
+const ZOOM_MIN = 0.6, ZOOM_MAX = 2.2;
 
 const STOPS: [number, [number, number, number]][] = [
   [0, [76, 195, 201]],
@@ -26,13 +29,44 @@ export interface SurfaceGridData {
 
 type Hover = { k: number; days: number; iv: number; x: number; y: number } | null;
 
-export function Surface3D({ grid, height = 460, label, ambient = false }: { grid: SurfaceGridData; height?: number; label: string; ambient?: boolean }) {
+/** forwards: the forward level for each expiry (days to expiry), so a hover can show the strike as an index level */
+export function Surface3D({
+  grid,
+  height = 460,
+  label,
+  ambient = false,
+  forwards = [],
+}: {
+  grid: SurfaceGridData;
+  height?: number;
+  label: string;
+  ambient?: boolean;
+  forwards?: { days: number; forward: number }[];
+}) {
   const [wrap, w] = useWidth<HTMLDivElement>();
   const canvas = useRef<HTMLCanvasElement>(null);
   const reduce = useReducedMotion();
   const view = useRef({ yaw: -0.65, pitch: 0.52, vYaw: 0, vPitch: 0, touched: false });
   const drag = useRef<{ x: number; y: number; t: number; vx: number; vy: number } | null>(null);
   const [hover, setHover] = useState<Hover>(null);
+  const [zoom, setZoomState] = useState(1);
+  const zoomRef = useRef(1);
+  const setZoom = (z: number) => {
+    const v = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(z * 100) / 100));
+    zoomRef.current = v;
+    setZoomState(v);
+  };
+  // forward level at any days-to-expiry, straight-line between the listed expiries
+  const forwardAt = useMemo(() => {
+    const f = [...forwards].filter((x) => x.forward > 0).sort((a, b) => a.days - b.days);
+    return (d: number) => {
+      if (!f.length) return null;
+      if (d <= f[0].days) return f[0].forward;
+      for (let n = 1; n < f.length; n++)
+        if (d <= f[n].days) return f[n - 1].forward + ((f[n].forward - f[n - 1].forward) * (d - f[n - 1].days)) / (f[n].days - f[n - 1].days || 1);
+      return f[f.length - 1].forward;
+    };
+  }, [forwards]);
   const projected = useRef<{ sx: number; sy: number; i: number; j: number }[]>([]);
 
   const norm = useMemo(() => {
@@ -66,7 +100,7 @@ export function Surface3D({ grid, height = 460, label, ambient = false }: { grid
         v.vPitch *= 0.9;
         if (!v.touched && !reduce) v.yaw += 0.0016;
       }
-      const s = Math.min(w * 0.3, height * 0.4);
+      const s = Math.min(w * 0.3, height * 0.4) * (ambient ? 1 : zoomRef.current);
       const cx = w / 2, cy = height * 0.66;
       const cyw = Math.cos(v.yaw), syw = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
       const P = (x: number, y: number, z: number) => {
@@ -210,6 +244,9 @@ export function Surface3D({ grid, height = 460, label, ambient = false }: { grid
       ArrowRight: () => (v.yaw += 0.15),
       ArrowUp: () => (v.pitch = Math.max(0.12, v.pitch - 0.1)),
       ArrowDown: () => (v.pitch = Math.min(1.25, v.pitch + 0.1)),
+      "+": () => setZoom(zoomRef.current + 0.1),
+      "=": () => setZoom(zoomRef.current + 0.1),
+      "-": () => setZoom(zoomRef.current - 0.1),
     };
     if (map[e.key]) {
       e.preventDefault();
@@ -230,7 +267,7 @@ export function Surface3D({ grid, height = 460, label, ambient = false }: { grid
         ref={canvas}
         role="img"
         tabIndex={0}
-        aria-label={`${label}. Drag or use the arrow keys to rotate.`}
+        aria-label={`${label}. Drag or use the arrow keys to rotate, plus and minus to zoom.`}
         style={{ width: w || "100%", height }}
         className="block cursor-grab touch-none outline-none focus-visible:ring-2 focus-visible:ring-saffron/70 active:cursor-grabbing"
         onPointerDown={onDown}
@@ -247,12 +284,54 @@ export function Surface3D({ grid, height = 460, label, ambient = false }: { grid
         >
           <b className="num text-foreground">{(hover.iv * 100).toFixed(1)}%</b> <span className="text-muted-foreground">implied vol</span>
           <br />
-          <span className="text-muted-foreground">
-            strike {hover.k >= 0 ? "+" : "−"}
-            {Math.abs((Math.exp(hover.k) - 1) * 100).toFixed(1)}% vs forward, {hover.days.toFixed(0)} days
-          </span>
+          {(() => {
+            const f = forwardAt(hover.days);
+            const pc = `${hover.k >= 0 ? "+" : "−"}${Math.abs((Math.exp(hover.k) - 1) * 100).toFixed(1)}%`;
+            return (
+              <span className="text-muted-foreground">
+                {f != null ? (
+                  <>
+                    strike <b className="num text-foreground">{Math.round(f * Math.exp(hover.k)).toLocaleString("en-IN")}</b> ({pc} vs forward)
+                  </>
+                ) : (
+                  <>strike {pc} vs forward</>
+                )}
+                , {hover.days.toFixed(0)} days
+              </span>
+            );
+          })()}
         </div>
       )}
+      <div className="absolute top-1/2 right-2 flex -translate-y-1/2 flex-col items-center gap-2 sm:right-4">
+        <button
+          type="button"
+          onClick={() => setZoom(zoom + 0.2)}
+          disabled={zoom >= ZOOM_MAX}
+          aria-label="Zoom in"
+          className="grid size-8 place-items-center rounded-full border border-line bg-panel/80 text-muted-foreground transition-colors hover:text-foreground active:scale-95 disabled:opacity-40"
+        >
+          <Plus className="size-4" />
+        </button>
+        <input
+          type="range"
+          min={ZOOM_MIN}
+          max={ZOOM_MAX}
+          step={0.01}
+          value={zoom}
+          onChange={(e) => setZoom(Number(e.target.value))}
+          aria-label="Zoom"
+          className="zoom-slider h-40 w-6 cursor-pointer accent-saffron"
+        />
+        <button
+          type="button"
+          onClick={() => setZoom(zoom - 0.2)}
+          disabled={zoom <= ZOOM_MIN}
+          aria-label="Zoom out"
+          className="grid size-8 place-items-center rounded-full border border-line bg-panel/80 text-muted-foreground transition-colors hover:text-foreground active:scale-95 disabled:opacity-40"
+        >
+          <Minus className="size-4" />
+        </button>
+      </div>
       <div className="mt-2 flex items-center justify-end gap-2 text-[11.5px] text-muted-foreground" aria-hidden>
         {(norm.lo * 100).toFixed(0)}%
         <span className="h-1.5 w-24 rounded-full" style={{ background: `linear-gradient(90deg, ${colour(0)}, ${colour(0.5)}, ${colour(1)})` }} aria-hidden />

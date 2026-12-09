@@ -1,4 +1,5 @@
 import type { RiskMonitor } from "@quantos/types";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Threads from "@/components/bits/Threads";
 import { LineChart } from "@/components/charts/svg";
@@ -384,19 +385,21 @@ export function RiskPage() {
       </CineSection>
 
       <CineSection id="replay" title="What past crashes would do to your money today" lede="Pick a crash and what you hold. The page applies that period's actual daily moves to your amount, from the market's peak to three months after its bottom.">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Crash">
-          {data.crashes.map((c, i) => (
-            <button
-              key={c.peak}
-              type="button"
-              aria-pressed={i === crash}
-              onClick={() => setCrash(i)}
-              className={cn("min-h-11 rounded-full border px-4 text-[13.5px] font-medium transition-colors", i === crash ? "border-down/60 bg-down/15 text-foreground" : "border-line text-muted-foreground hover:text-foreground")}
-            >
-              {new Date(`${c.peak}T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric" })} · NIFTY {pc(c.depth, 0)}
-            </button>
-          ))}
-        </div>
+        <label className="relative inline-flex items-center">
+          <span className="sr-only">Crash</span>
+          <select
+            value={crash}
+            onChange={(e) => setCrash(Number(e.target.value))}
+            className="h-11 cursor-pointer appearance-none rounded-md border border-down/50 bg-panel-2 py-0 pl-4 pr-10 text-[14px] font-medium text-foreground outline-none transition-colors hover:border-down focus-visible:border-saffron max-sm:text-[16px]"
+          >
+            {data.crashes.map((c, i) => (
+              <option key={c.peak} value={i}>
+                {new Date(`${c.peak}T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric" })} · NIFTY {pc(c.depth, 0)}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-3.5 size-4 text-muted-foreground" aria-hidden />
+        </label>
         <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label="What you hold, in equal parts">
           {holdable.map((k) => {
             const on = held.includes(k);

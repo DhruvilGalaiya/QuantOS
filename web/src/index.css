@@ -337,3 +337,9 @@
 .tick-flash { animation: tick-flash 900ms ease-out; }
 .live-dot { animation: live-dot 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .tick-flash, .live-dot { animation: none; } }
+
+/* vertical zoom slider on the volatility surface: top is zoomed in */
+.zoom-slider {
+  writing-mode: vertical-lr;
+  direction: rtl;
+}
