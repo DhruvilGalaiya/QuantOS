@@ -2,7 +2,7 @@ import type { IndexBrief, NewsEvent, Today as TodayData } from "@quantos/types";
 import { Subscribe } from "@/components/Subscribe";
 import { Link, useSearchParams } from "react-router";
 import { ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { PriceCone } from "@/components/charts/PriceCone";
 import { ErrorBox, Note, Panel, Pill, Rich, Section, Skeleton, StatList, type StatRow, TableFrame, Term } from "@/components/kit";
 import { DATA_SOURCE, useRoute } from "@/lib/api";
@@ -130,10 +130,10 @@ export function IndexPanel({ i, heading: H = "h2", wide = false, picker }: { i: 
   );
 }
 
-function IndexPicker({ indices, value, onChange }: { indices: IndexBrief[]; value: string; onChange: (symbol: string) => void }) {
+function IndexPicker({ indices, value, onChange, label = "Index" }: { indices: { symbol: string; name: string }[]; value: string; onChange: (symbol: string) => void; label?: string }) {
   return (
     <label className="relative inline-flex items-center">
-      <span className="sr-only">Index</span>
+      <span className="sr-only">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -309,6 +309,7 @@ function Loading() {
 export function TodayPage() {
   const { data, error, isPending, refetch } = useRoute("today");
   const [params, setParams] = useSearchParams();
+  const [readingFor, setReadingFor] = useState("NIFTY_50");
   if (isPending) return <Loading />;
   if (error)
     return (
@@ -335,6 +336,7 @@ export function TodayPage() {
 
   const deeper = ALL_NAV.filter((n) => n.to !== "/today");
   const picked = data.indices.find((i) => i.symbol === params.get("index")) ?? data.indices[0];
+  const reading = data.readings.find((r) => r.symbol === readingFor) ?? data.readings[0];
   const pick = (symbol: string) => setParams(symbol === data.indices[0].symbol ? {} : { index: symbol }, { replace: true, preventScrollReset: true });
   return (
     <>
@@ -342,23 +344,20 @@ export function TodayPage() {
 
       <ExpectedMoves indices={data.indices} />
 
-      {data.readings.length > 0 && (
-        <Section title="Reading the numbers">
-          <div className="max-w-[72ch] space-y-7">
-            {data.readings.map((r) => (
-              <div key={r.symbol}>
-                <h3 className="text-[15px] font-semibold text-foreground">{r.name}</h3>
-                <div className="mt-2 space-y-3 text-[15px] leading-relaxed text-muted-foreground">
-                  {r.lines.map((line, k) => (
-                    <p key={k}>
-                      <Rich text={line} />
-                    </p>
-                  ))}
-                </div>
-              </div>
+      {reading && (
+        <section className="mt-12 max-w-[72ch]" aria-label="Reading the numbers">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-[19px] font-semibold tracking-tight">Reading the numbers</h2>
+            <IndexPicker indices={data.readings} value={reading.symbol} onChange={setReadingFor} label="Index for the readings" />
+          </div>
+          <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-muted-foreground">
+            {reading.lines.map((line, k) => (
+              <p key={k}>
+                <Rich text={line} />
+              </p>
             ))}
           </div>
-        </Section>
+        </section>
       )}
 
       <Section title="This week" lede="Signals that fired recently, with what followed them historically over the next month, and the scheduled news coming up.">

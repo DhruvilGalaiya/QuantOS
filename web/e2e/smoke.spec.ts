@@ -51,11 +51,15 @@ test("Today shows the exported closing levels", async ({ page, request, baseURL 
   expect(today.indices.map((i: { symbol: string }) => i.symbol)).toEqual(["NIFTY_50", "NIFTY_BANK", "SENSEX"]);
   // one index at a time, picked from the dropdown above the chart (NIFTY 50 first)
   for (const i of today.indices) {
-    await page.getByRole("combobox", { name: "Index" }).selectOption(i.symbol);
+    await page.getByRole("combobox", { name: "Index", exact: true }).selectOption(i.symbol);
     await expect(page.locator("main h1").first()).toContainText(i.name);
     await expect(page.getByText(inr(i.market.close)).first()).toBeVisible();
   }
-  for (const r of today.readings) await expect(page.getByRole("heading", { name: r.name, level: 3 })).toBeVisible();
+  // readings: one index at a time from their own dropdown
+  for (const r of today.readings) {
+    await page.getByRole("combobox", { name: "Index for the readings" }).selectOption(r.symbol);
+    await expect(page.getByText(r.lines[0].replace(/\*\*/g, "").slice(0, 25)).first()).toBeVisible();
+  }
 });
 
 test("Regimes headline matches the model's current regime", async ({ page, request, baseURL }) => {

@@ -912,6 +912,8 @@ export interface components {
             streak?: number | null;
             /** Persistence */
             persistence?: number | null;
+            /** Stay Probability */
+            stay_probability?: number | null;
             /** Next */
             next?: string | null;
             /** Next Model */

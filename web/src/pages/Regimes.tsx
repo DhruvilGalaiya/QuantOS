@@ -260,7 +260,7 @@ function Overview({ data }: { data: Regimes }) {
             <th className="px-4 py-2.5 text-right font-normal">Day</th>
             <th className="px-4 py-2.5 font-normal">Regime</th>
             <th className="px-4 py-2.5 text-right font-normal">For</th>
-            <th className="px-4 py-2.5 font-normal">Persistence</th>
+            <th className="px-4 py-2.5 font-normal">Holds tomorrow</th>
             <th className="px-4 py-2.5 font-normal">Next session</th>
           </tr>
         </thead>
@@ -284,9 +284,9 @@ function Overview({ data }: { data: Regimes }) {
                 <td className="px-4 py-2.5">
                   <div className="flex items-center gap-2">
                     <div className="h-1.5 w-20 rounded-full bg-foreground/[0.08]">
-                      <div className="h-1.5 rounded-full bg-saffron" style={{ width: `${r.persistence ?? 0}%` }} />
+                      <div className="h-1.5 rounded-full bg-saffron" style={{ width: `${(r.stay_probability ?? 0) * 100}%` }} />
                     </div>
-                    <span className="text-[13px] text-muted-foreground">{r.persistence != null ? Math.round(r.persistence) : "—"}</span>
+                    <span className="text-[13px] text-muted-foreground">{r.stay_probability != null ? `${Math.round(r.stay_probability * 100)}%` : "—"}</span>
                   </div>
                 </td>
                 <td className="px-4 py-2.5">
@@ -350,7 +350,12 @@ export function RegimesPage() {
         title={
           cur ? (
             <>
-              {nb(data.name)} has been in a <span style={{ color: COLOUR[r] }}>{WORD[r]}</span> regime for {cur.streak} session{cur.streak === 1 ? "" : "s"}
+              <span className="block">
+                {nb(data.name)} Regime: <span style={{ color: COLOUR[r] }}>{WORD[r].charAt(0).toUpperCase() + WORD[r].slice(1)}</span>
+              </span>
+              <span className="mt-2 block text-[0.6em]">
+                Current Streak: {cur.streak} session{cur.streak === 1 ? "" : "s"}
+              </span>
             </>
           ) : (
             `${data.name} market regime`
@@ -359,14 +364,7 @@ export function RegimesPage() {
         lede={`A three-state hidden Markov model reads each day's returns and volatility and labels the trend ${data.is_vix ? "Low, Mid or High volatility" : "Bull, Sideways or Bear"}. This is where ${data.name} stands at the close of ${day(data.as_of, true)}.`}
       >
         <StatRow>
-          <BigStat
-            label={`Close, ${day(data.as_of)}`}
-            value={cur?.close}
-            decimals={2}
-            sub={cur?.change_pct != null ? <span className={cn(!data.is_vix && (tone(cur.change_pct) === "up" ? "text-up" : "text-down"))}>{pct(cur.change_pct, 2, true)} on the day</span> : undefined}
-          />
-          <BigStat label="Persistence score" value={cur?.persistence ?? null} suffix="/100" sub={`${(cur?.persistence_level ?? "").toLowerCase()}: how entrenched the regime is`} tone="saffron" />
-          <BigStat label="Chance it holds tomorrow" value={cur?.stay_probability != null ? cur.stay_probability * 100 : null} suffix="%" sub="from the model's latest state" />
+          <BigStat label="Chance it holds tomorrow" value={cur?.stay_probability != null ? cur.stay_probability * 100 : null} suffix="%" sub="from the model's latest state" tone="saffron" />
           <BigStat label="Typical length" value={dyn?.lasts ?? null} decimals={1} suffix=" sessions" sub={`for a ${WORD[r]} regime`} />
         </StatRow>
       </CineHero>
@@ -442,7 +440,7 @@ export function RegimesPage() {
             and the regime. Trained walk-forward: every logged forecast came from a model fitted only on earlier data.
           </p>
           <p>
-            <b className="text-foreground">Persistence.</b> 60% chance the regime holds, 25% ten-session consistency and 15% streak length (capped at 10). Typical length is 1 ÷ (1 − chance it holds).
+            <b className="text-foreground">Chance it holds tomorrow.</b> The model's probability of staying in today's regime at the next session, read from its fitted transition matrix and the latest state. Typical length is 1 ÷ (1 − chance it holds).
           </p>
           <p>India VIX regimes read as volatility levels: the model's Bear, Sideways and Bull states are shown as Low, Mid and High volatility.</p>
         </Method>

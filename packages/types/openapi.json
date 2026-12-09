@@ -2782,6 +2782,17 @@
       ],
       "title": "Persistence"
      },
+     "stay_probability": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stay Probability"
+     },
      "next": {
       "anyOf": [
        {

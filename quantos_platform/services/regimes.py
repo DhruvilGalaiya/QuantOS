@@ -169,7 +169,8 @@ def _overview(latest: dict) -> list[dict]:
         f = _forecast(sym, d) or {}
         rows.append({"symbol": sym, "name": name, "close": float(c.iloc[-1]) if len(c) else d.get("latest_close"),
                      "change_pct": chg, "regime": _disp(sym, d.get("current_regime")), "streak": d.get("current_regime_streak"),
-                     "persistence": d.get("stickiness_score"), "next": f.get("pick"), "next_model": f.get("model")})
+                     "persistence": d.get("stickiness_score"), "stay_probability": d.get("stay_probability"),
+                     "next": f.get("pick"), "next_model": f.get("model")})
     return rows
 
 

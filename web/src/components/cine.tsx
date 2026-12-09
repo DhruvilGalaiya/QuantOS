@@ -193,7 +193,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
 }
 
 /** Plain-language callout: a short reading of the numbers in one or two sentences. */
-export function Reading({ children, title = "In plain words" }: { children: ReactNode; title?: string }) {
+export function Reading({ children, title = "Brief" }: { children: ReactNode; title?: string }) {
   return (
     <div className="mt-6 max-w-[74ch] rounded-2xl bg-saffron/[0.07] px-5 py-4 ring-1 ring-saffron/15">
       <p className="text-[13px] font-medium text-saffron">{title}</p>

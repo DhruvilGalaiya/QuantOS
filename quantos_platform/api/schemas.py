@@ -282,6 +282,7 @@ class OverviewRow(Model):
     regime: str | None = None
     streak: int | None = None
     persistence: float | None = None
+    stay_probability: float | None = None
     next: str | None = None
     next_model: str | None = None
 
