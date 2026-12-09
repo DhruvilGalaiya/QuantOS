@@ -45,7 +45,7 @@ export function SignInDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               onChange={(e) => setPassword(e.target.value)}
               aria-invalid={signIn.isError || undefined}
               aria-describedby={signIn.isError ? "signin-error" : undefined}
-              className="h-10 rounded-md border border-line bg-panel px-3 text-[15px] text-foreground outline-none transition-colors focus:border-saffron"
+              className="h-10 rounded-md border border-line bg-panel px-3 text-[15px] text-foreground outline-none max-sm:text-[16px] transition-colors focus:border-saffron"
             />
           </label>
           {signIn.isError && (

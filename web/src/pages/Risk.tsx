@@ -54,7 +54,7 @@ function AmountPicker({ amount, onChange }: { amount: number; onChange: (n: numb
             onChange={(e) => setText(e.target.value)}
             onBlur={commit}
             onKeyDown={(e) => e.key === "Enter" && commit()}
-            className="num h-11 w-40 rounded-xl border border-line bg-panel/70 pl-7 pr-3 text-[15px] text-foreground backdrop-blur focus:border-saffron/60 focus:outline-none"
+            className="num h-11 w-40 rounded-xl border border-line bg-panel/70 pl-7 pr-3 text-[15px] text-foreground max-sm:text-[16px] backdrop-blur focus:border-saffron/60 focus:outline-none"
             aria-describedby="amount-help"
           />
         </span>

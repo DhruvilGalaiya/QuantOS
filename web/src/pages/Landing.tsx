@@ -16,12 +16,11 @@ import Counter from "@/components/bits/Counter";
 import { LogoLoop } from "@/components/bits/LogoLoop";
 import Magnet from "@/components/bits/Magnet";
 import ScrollReveal from "@/components/bits/ScrollReveal";
-import SpotlightCard from "@/components/bits/SpotlightCard";
 import Topography from "@/components/bits/Topography";
 import { PriceCone } from "@/components/charts/PriceCone";
 import { IndexPanel } from "@/pages/Today";
 import { useRoute } from "@/lib/api";
-import { day, level, pct, pts, rupees, share, tone } from "@/lib/format";
+import { day, level, pct, rupees, tone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const REPO = "https://github.com/DhruvilGalaiya/QuantOS";
@@ -61,35 +60,42 @@ function Nav() {
           <span className="font-headline text-[19px] font-semibold tracking-tight">QuantOS</span>
         </Link>
         <nav aria-label="Sections" className="hidden items-center gap-7 text-[14px] text-muted-foreground md:flex">
-          <a href="#measures" className="link-draw">What it measures</a>
+          <a href="#brief" className="link-draw">What it measures</a>
           <a href="#methods" className="link-draw">Methods</a>
           <a href={REPO} className="link-draw" target="_blank" rel="noreferrer">Source code</a>
         </nav>
-        <Link to="/today" className="btn-solid ml-auto !min-h-11 !px-4 !text-[14px] max-sm:hidden">
-          {PRIMARY}
-        </Link>
       </div>
     </header>
   );
 }
 
 // ------------------------------------------------------------------ hero
-function LiveLine({ i, asOf }: { i: IndexBrief; asOf: string | null | undefined }) {
+function LiveIndex({ i }: { i: IndexBrief }) {
   const t = tone(i.market.change_pct);
   return (
-    <p className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-[13.5px] text-muted-foreground backdrop-blur-md">
+    <span className="inline-flex items-center gap-x-2.5">
       <span>{i.name}</span>
       <Counter value={i.market.close} locale="en-IN" decimals={2} fontSize={14} fontWeight={600} textColor="var(--foreground)" />
       <span className={cn("num font-medium", t === "down" ? "text-down" : "text-up")}>{pct(i.market.change_pct, 2, true)}</span>
-      <span>at the close of {day(asOf)}</span>
+    </span>
+  );
+}
+
+function LiveLine({ indices, asOf }: { indices: IndexBrief[]; asOf: string | null | undefined }) {
+  return (
+    <p className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full border border-white/10 max-sm:rounded-2xl bg-white/[0.04] px-4 py-1.5 text-[13.5px] text-muted-foreground backdrop-blur-md">
+      {indices.map((i) => (
+        <LiveIndex key={i.symbol} i={i} />
+      ))}
+      <span>{day(asOf)}</span>
     </p>
   );
 }
 
 function Hero({ data, reduce }: { data: Today | undefined; reduce: boolean }) {
-  const nifty = data?.indices.find((i) => i.symbol === "NIFTY_50");
+  const live = ["NIFTY_50", "NIFTY_BANK"].flatMap((s) => data?.indices.find((i) => i.symbol === s) ?? []);
   return (
-    <section className="relative isolate flex min-h-screen items-center overflow-hidden pb-16 pt-28" aria-label="QuantOS" data-enter>
+    <section className="relative isolate flex min-h-svh items-center overflow-hidden pb-16 pt-28 md:min-h-screen" aria-label="QuantOS" data-enter>
       <div className="absolute inset-0 -z-10" aria-hidden>
         <Topography
           color="#EFA43A"
@@ -112,12 +118,12 @@ function Hero({ data, reduce }: { data: Today | undefined; reduce: boolean }) {
       </div>
 
       <div className="wrap flex flex-col items-center text-center">
-        <div className="min-h-9">{nifty && <LiveLine i={nifty} asOf={data?.as_of} />}</div>
-        <h1 className="headline mt-7 max-w-[16ch] text-[clamp(2.6rem,1.2rem+5.6vw,5.9rem)]">
+        <div className="min-h-9">{live.length > 0 && <LiveLine indices={live} asOf={data?.as_of} />}</div>
+        <h1 className="headline mt-7 max-w-[16ch] text-[clamp(2.2rem,1rem+4.75vw,5rem)]">
           {reduce ? (
-            "Volatility and risk analytics for Indian index traders"
+            "Quantitative Analysis for Indian Market Indices"
           ) : (
-            <BlurText text="Volatility and risk analytics for Indian index traders" animateBy="words" trigger="load" delay={60} stepDuration={0.38} className="justify-center" />
+            <BlurText text="Quantitative Analysis for Indian Market Indices" animateBy="words" trigger="load" delay={60} stepDuration={0.38} className="justify-center" />
           )}
         </h1>
         <p className="mt-6 max-w-[58ch] text-[clamp(1rem,0.9rem+0.4vw,1.2rem)] leading-relaxed text-muted-foreground">
@@ -129,7 +135,7 @@ function Hero({ data, reduce }: { data: Today | undefined; reduce: boolean }) {
               {PRIMARY}
             </Link>
           </Magnet>
-          <a href="#measures" className="btn-ghost w-full sm:w-auto">
+          <a href="#brief" className="btn-ghost w-full sm:w-auto">
             See what it measures
           </a>
         </div>
@@ -170,12 +176,6 @@ function BriefFrame({ data }: { data: Today }) {
         <div className="horizon pointer-events-none absolute inset-x-0 -top-24 h-72" aria-hidden />
         <div className="horizon-line pointer-events-none absolute inset-x-[12%] -top-px h-px" aria-hidden />
         <div className="relative overflow-hidden rounded-xl border border-white/10 bg-background shadow-[0_40px_120px_-40px_rgb(239_164_58/0.35)]">
-          <div className="flex h-10 items-center gap-2 border-b border-line bg-panel px-4">
-            <span className="size-2.5 rounded-full bg-white/15" aria-hidden />
-            <span className="size-2.5 rounded-full bg-white/15" aria-hidden />
-            <span className="size-2.5 rounded-full bg-white/15" aria-hidden />
-            <span className="mx-auto rounded-md bg-panel-2 px-3 py-0.5 font-mono text-[12px] text-muted-foreground">quantos / today</span>
-          </div>
           <div className="grid grid-cols-1 gap-4 p-3 sm:p-5 xl:grid-cols-2">
             {data.indices.map((i) => (
               <IndexPanel key={i.symbol} i={i} heading="h3" />
@@ -206,10 +206,14 @@ function RangeSection({ data }: { data: Today }) {
   const imp = n?.implied;
   if (!n || !imp) return null;
   return (
-    <Section id="range" title="The range option prices charge for">
-      <div className="mt-14 grid items-start gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    // the heading sits in the left column so the chart's top lines up with it
+    <section id="range" aria-labelledby="range-h" className="relative flex scroll-mt-16 flex-col justify-center py-20 md:min-h-screen md:py-24">
+      <div className="wrap grid items-start gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div>
-          <p className="max-w-[44ch] text-[17px] leading-relaxed text-muted-foreground">
+          <h2 id="range-h" className="h-section max-w-[20ch]">
+            The range option prices charge for
+          </h2>
+          <p className="mt-14 max-w-[44ch] text-[17px] leading-relaxed text-muted-foreground">
             The at-the-money call and put tell you how far traders are paying to insure against. Sellers profit while {n.name} stays inside the range; buyers need a bigger move.
           </p>
           <dl className="mt-10 space-y-7">
@@ -240,189 +244,7 @@ function RangeSection({ data }: { data: Today }) {
           <PriceCone history={n.history} implied={imp} height={340} label={n.name} />
         </div>
       </div>
-    </Section>
-  );
-}
-
-// ------------------------------------------------------------------ what it measures (bento of live fragments)
-const STATE_COLOUR = { CALM: "var(--calm)", NORMAL: "var(--normal)", STRESSED: "var(--stressed)" } as const;
-const REGIME_COLOUR = { BULL: "var(--up)", SIDEWAYS: "var(--normal)", BEAR: "var(--down)" } as const;
-
-function Card({ title, body, to, children, className }: { title: string; body: string; to: string; children: ReactNode; className?: string }) {
-  return (
-    <Link to={to} className={cn("lift group block h-full min-w-0 rounded-2xl focus-visible:outline-offset-4", className)}>
-      <SpotlightCard
-        className="flex h-full flex-col rounded-2xl! p-6! sm:p-7!"
-        spotlightColor="rgba(239, 164, 58, 0.55)"
-        intensity={0.12}
-        borderGlow={0.8}
-        style={{ "--spotlight-card-surface": "#0d1526", "--spotlight-card-border": "rgba(255,255,255,0.08)" } as React.CSSProperties}
-      >
-        <div className="min-h-[132px] flex-1">{children}</div>
-        <h3 className="mt-6 text-[17px] font-semibold">
-          {title}
-          <ArrowUpRight className="ml-1 inline size-4 align-[-2px] text-faint transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-saffron" aria-hidden />
-        </h3>
-        <p className="mt-1.5 text-[14.5px] leading-snug text-muted-foreground">{body}</p>
-      </SpotlightCard>
-    </Link>
-  );
-}
-
-function StateBars({ labels, active, colours }: { labels: [string, string][]; active: string | undefined; colours: Record<string, string> }) {
-  return (
-    <div className="flex gap-2">
-      {labels.map(([key, label]) => (
-        <span
-          key={key}
-          className={cn("flex-1 rounded-md border px-2 py-2 text-center text-[13px] font-medium transition-colors", key === active ? "text-[#0b1322]" : "border-white/10 text-faint")}
-          style={key === active ? { background: colours[key], borderColor: colours[key] } : undefined}
-        >
-          {label}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function Smile({ imp }: { imp: NonNullable<IndexBrief["implied"]> }) {
-  // a quadratic through the 25-delta put, at-the-money and 25-delta call vols (from risk reversal and butterfly)
-  const atm = imp.atm_iv, rr = imp.rr25 ?? 0, bf = imp.bf25 ?? 0;
-  const put = atm + bf - rr / 2, call = atm + bf + rr / 2;
-  const a = (put + call) / 2 - atm, b = (call - put) / 2;
-  const xs = Array.from({ length: 41 }, (_, k) => -1.6 + (3.2 * k) / 40);
-  const ys = xs.map((x) => atm + b * x + a * x * x);
-  const lo = Math.min(...ys), hi = Math.max(...ys);
-  const px = (x: number) => ((x + 1.6) / 3.2) * 300;
-  const py = (y: number) => 100 - ((y - lo) / Math.max(hi - lo, 1e-4)) * 80;
-  const d = xs.map((x, k) => `${k ? "L" : "M"}${px(x).toFixed(1)},${py(ys[k]).toFixed(1)}`).join(" ");
-  return (
-    <svg viewBox="0 0 300 120" className="h-[120px] w-full" role="img" aria-label={`Front-expiry implied volatility smile, at the money ${pct(atm)}`}>
-      {[30, 60, 90].map((y) => (
-        <line key={y} x1="0" x2="300" y1={y} y2={y} stroke="rgba(255,255,255,0.06)" />
-      ))}
-      <path d={d} fill="none" stroke="var(--accent-saffron)" strokeWidth="2.2" />
-      <circle cx={px(0)} cy={py(atm)} r="4" fill="var(--accent-saffron)" />
-      <text x={px(0) + 8} y={py(atm) - 8} fill="var(--foreground)" fontSize="13" fontFamily="IBM Plex Sans">
-        {pct(atm)} at the money
-      </text>
-      <text x="0" y="116" fill="var(--faint)" fontSize="11" fontFamily="IBM Plex Sans">Lower strikes</text>
-      <text x="300" y="116" fill="var(--faint)" fontSize="11" fontFamily="IBM Plex Sans" textAnchor="end">Higher strikes</text>
-    </svg>
-  );
-}
-
-function McHistogram({ risk }: { risk: NonNullable<Today["risk"]> }) {
-  const { mc_hist: h, mc_edges: e } = risk;
-  if (!h.length || e.length !== h.length + 1) return null;
-  // trim the long empty tails so the shape is readable
-  const first = Math.max(0, h.findIndex((v) => v > 4) - 1);
-  const last = Math.min(h.length - 1, h.length - 1 - [...h].reverse().findIndex((v) => v > 4) + 1);
-  const bins = h.slice(first, last + 1);
-  const max = Math.max(...bins);
-  const w = 300 / bins.length;
-  return (
-    <svg viewBox="0 0 300 110" className="h-[110px] w-full" role="img" aria-label={`${risk.mc_paths.toLocaleString("en-IN")} simulated ${risk.mc_days}-session NIFTY returns`}>
-      {bins.map((v, k) => {
-        const mid = (e[first + k] + e[first + k + 1]) / 2;
-        const ht = (v / max) * 92;
-        return <rect key={k} x={k * w + 0.5} y={96 - ht} width={Math.max(w - 1, 0.5)} height={ht} rx="1" fill={mid < (risk.mc_p05 ?? -1) ? "var(--down)" : mid < 0 ? "rgba(238,94,90,0.45)" : "rgba(239,164,58,0.75)"} />;
-      })}
-      <line x1="0" x2="300" y1="96.5" y2="96.5" stroke="rgba(255,255,255,0.12)" />
-      <text x="0" y="109" fill="var(--faint)" fontSize="11" fontFamily="IBM Plex Sans">Loss</text>
-      <text x="300" y="109" fill="var(--faint)" fontSize="11" fontFamily="IBM Plex Sans" textAnchor="end">Gain</text>
-    </svg>
-  );
-}
-
-function Measures({ data }: { data: Today }) {
-  const n = data.indices.find((i) => i.symbol === "NIFTY_50") ?? data.indices[0];
-  const v = n?.vol;
-  const vixMax = Math.max(v?.vix ?? 0, v?.rv21 ?? 0, 0.01) * 1.15;
-  return (
-    <Section id="measures" screens={2} title="Six measurements behind every reading" lede="Each card shows today's value for NIFTY 50. Open one to see the full study.">
-      <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
-        <Card className="lg:col-span-3" to="/regimes" title="Labels bull, sideways and bear regimes" body="A three-state Gaussian hidden Markov model fitted on returns, volatility and sector spread.">
-          <StateBars labels={[["BULL", "Bull"], ["SIDEWAYS", "Sideways"], ["BEAR", "Bear"]]} active={n?.regime?.regime} colours={REGIME_COLOUR} />
-          {n?.regime && (
-            <p className="mt-5 text-[15px] text-muted-foreground">
-              <span className="font-headline text-[34px] font-semibold text-foreground">{n.regime.streak}</span> sessions in a {n.regime.label.toLowerCase()} regime
-            </p>
-          )}
-        </Card>
-        <Card className="lg:col-span-3" to="/states" title="Shows how violently the market moves" body="Calm, normal or stressed, from realized volatility, with how long each state usually lasts.">
-          <StateBars labels={[["CALM", "Calm"], ["NORMAL", "Normal"], ["STRESSED", "Stressed"]]} active={n?.state?.state} colours={STATE_COLOUR} />
-          {n?.state?.still_after_5 != null && (
-            <p className="mt-5 text-[15px] text-muted-foreground">
-              <span className="font-headline text-[34px] font-semibold text-foreground">{share(n.state.still_after_5)}</span> chance it is still {n.state.label.toLowerCase()} in 5 sessions
-            </p>
-          )}
-        </Card>
-        <Card className="lg:col-span-2" to="/volatility" title="Compares implied with realized volatility" body="India VIX against how much NIFTY really moved. The gap is the seller's edge.">
-          {v?.vix != null && v.rv21 != null && (
-            <div className="space-y-3">
-              {[
-                ["India VIX", v.vix, "var(--accent-saffron)"],
-                ["Realized, 21 sessions", v.rv21, "var(--calm)"],
-              ].map(([label, x, c]) => (
-                <div key={label as string}>
-                  <div className="flex justify-between text-[13px]">
-                    <span className="text-muted-foreground">{label}</span>
-                    <span className="num font-medium">{pct(x as number)}</span>
-                  </div>
-                  <div className="mt-1.5 h-2 rounded-full bg-white/[0.06]">
-                    <div className="h-2 rounded-full" style={{ width: `${((x as number) / vixMax) * 100}%`, background: c as string }} />
-                  </div>
-                </div>
-              ))}
-              <p className="num pt-1 text-[15px]">
-                Premium <span className={cn("font-semibold", tone(v.vrp_now) === "up" ? "text-up" : "text-down")}>{pts(v.vrp_now)}</span>
-              </p>
-            </div>
-          )}
-        </Card>
-        <Card className="lg:col-span-2" to="/surface" title="Maps implied volatility by strike" body="SVI and SABR fits across strikes and expiries, refreshed from the live option chain.">
-          {n?.implied && <Smile imp={n.implied} />}
-        </Card>
-        <Card className="lg:col-span-2" to="/risk" title="Sizes the worst day in twenty" body={`${data.risk ? data.risk.mc_paths.toLocaleString("en-IN") : "10,000"} GARCH-t paths over ${data.risk?.mc_days ?? 21} sessions, plus value at risk at today's volatility.`}>
-          {data.risk && (
-            <>
-              <McHistogram risk={data.risk} />
-              <p className="num mt-2 text-[15px]">
-                1-day 95% loss <span className="font-semibold text-down">{pct(data.risk.var95, 1)}</span>
-                <span className="text-muted-foreground">, {rupees(data.risk.var95 * 1e5)} per ₹1 lakh</span>
-              </p>
-            </>
-          )}
-        </Card>
-        <Card className="md:col-span-2 lg:col-span-6" to="/events" title="Tests what followed past signals" body="Event studies with bootstrap confidence intervals: 52-week highs, losing streaks, VIX spikes and more.">
-          <div className="-mx-1 overflow-x-auto">
-            <table className="w-full min-w-[520px] text-[14px]">
-              <thead>
-                <tr className="text-left text-[12.5px] text-faint">
-                  <th className="px-1 pb-2 font-normal">Signal this week</th>
-                  <th className="px-1 pb-2 font-normal">Index</th>
-                  <th className="px-1 pb-2 text-right font-normal">Past cases</th>
-                  <th className="px-1 pb-2 text-right font-normal">Avg next month</th>
-                  <th className="px-1 pb-2 text-right font-normal">Higher a month later</th>
-                </tr>
-              </thead>
-              <tbody className="num">
-                {data.events.slice(0, 3).map((e) => (
-                  <tr key={`${e.index}-${e.id}`} className="border-t border-white/[0.06]">
-                    <td className="px-1 py-2 font-medium">{e.name}</td>
-                    <td className="px-1 py-2 text-muted-foreground">{e.index}</td>
-                    <td className="px-1 py-2 text-right">{e.n}</td>
-                    <td className={cn("px-1 py-2 text-right", tone(e.mean) === "up" ? "text-up" : "text-down")}>{pct(e.mean, 2, true)}</td>
-                    <td className="px-1 py-2 text-right">{share(e.hit_rate)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      </div>
-    </Section>
+    </section>
   );
 }
 
@@ -445,7 +267,7 @@ function Pipeline({ nodes, links, viewBox, className }: { nodes: Node[]; links: 
     return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
   };
   return (
-    <svg viewBox={viewBox} className={className} role="img" aria-label="Data pipeline: Upstox market data, nightly jobs, four models, the API, and this site">
+    <svg viewBox={viewBox} className={className} role="img" aria-label="Data pipeline: market data API, nightly jobs, four models, the API, and this site">
       {links.map(([a, b], k) => (
         <g key={`${a}-${b}`}>
           <path d={path(at[a], at[b])} className="pipe-line" />
@@ -480,14 +302,14 @@ const LINKS: [string, string][] = [
   ["api", "site"],
 ];
 const WIDE: Node[] = [
-  { id: "src", x: 0, y: 152, w: 170, label: "Upstox API", sub: "prices, option chains" },
+  { id: "src", x: 0, y: 152, w: 170, label: "Market API", sub: "prices, option chains" },
   { id: "jobs", x: 215, y: 152, w: 180, label: "Nightly jobs", sub: "checks and features" },
   ...MODEL_NODES.map((m, k) => ({ ...m, x: 450, y: 10 + k * 95, w: 230, accent: true })),
   { id: "api", x: 735, y: 152, w: 200, label: "FastAPI and Node", sub: "typed, cached API" },
   { id: "site", x: 990, y: 152, w: 170, label: "QuantOS", sub: "this site" },
 ];
 const TALL: Node[] = [
-  { id: "src", x: 80, y: 0, w: 200, label: "Upstox API", sub: "prices, option chains" },
+  { id: "src", x: 80, y: 0, w: 200, label: "Market API", sub: "prices, option chains" },
   { id: "jobs", x: 80, y: 100, w: 200, label: "Nightly jobs", sub: "checks and features" },
   ...MODEL_NODES.map((m, k) => ({ ...m, x: k % 2 ? 186 : 0, y: 210 + Math.floor(k / 2) * 92, w: 174, label: m.label.replace("GARCH(1,1), Student-t", "GARCH-t") })),
   { id: "api", x: 80, y: 420, w: 200, label: "FastAPI and Node", sub: "typed, cached API" },
@@ -695,7 +517,6 @@ export function LandingPage() {
           <>
             <BriefFrame data={data} />
             <RangeSection data={data} />
-            <Measures data={data} />
           </>
         )}
         <Methods />
