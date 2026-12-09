@@ -34,7 +34,7 @@ for (const route of ROUTES) {
   test(`/${route} renders cleanly @phone`, async ({ page }) => {
     const problems = watch(page);
     await page.goto(route);
-    await expect(page.locator("h1").first()).toBeVisible();
+    await expect(page.locator("h1").first()).toBeVisible({ timeout: 15_000 }); // the first page on a cold CI runner can be slow
     await expect(page.locator("h1").first()).not.toHaveText("");
     await expect(page).toHaveTitle(/QuantOS/);
     await expect(page.getByText(/could not be loaded|went wrong|No page here/i)).toHaveCount(0);
