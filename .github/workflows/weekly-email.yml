@@ -7,6 +7,8 @@ on:
   schedule:
     - cron: "30 12 * * 6"   # Sat 18:00 IST: preview to owner
     - cron: "30 3 * * 0"    # Sun 09:00 IST: send to subscribers
+    - cron: "45 4 * * 0"    # Sun 10:15 IST: backup, in case GitHub starts the 09:00 run late or skips it
+    - cron: "30 6 * * 0"    # Sun 12:00 IST: second backup (a backup after a send finds "already sent" and does nothing)
   workflow_dispatch:
     inputs:
       mode:
@@ -48,7 +50,7 @@ jobs:
         run: |
           case "$SCHEDULE" in
             "30 12 * * 6") mode=preview ;;
-            "30 3 * * 0")  mode=send ;;
+            "30 3 * * 0"|"45 4 * * 0"|"30 6 * * 0") mode=send ;;
             *)             mode="$INPUT_MODE" ;;
           esac
           echo "Mode: $mode"

@@ -7,7 +7,10 @@ on:
   schedule:
     - cron: "15 9 * * 1-5"    # 14:45 IST, market open: option-chain snapshot -> volatility surfaces
     - cron: "30 12 * * 1-5"   # 18:00 IST, after the close: index candles, regime models, analytics
-    - cron: "30 1 * * 2-6"    # 07:00 IST, after the US close: US stock prices (fundamentals weekly)
+    - cron: "45 15 * * 1-5"   # 21:15 IST: backup of the 18:00 run (GitHub has started it up to 11 h late); a rerun only adds what is new
+    - cron: "30 1 * * 2-6"    # 07:00 IST: US stock prices (fundamentals weekly), plus a catch-up of yesterday's Indian
+                              # candles: Upstox publishes a day's candle overnight, so a run that slipped past midnight
+                              # finds nothing and this one fills the gap
   workflow_dispatch:
     inputs:
       jobs:
@@ -54,8 +57,8 @@ jobs:
         run: |
           case "$SCHEDULE" in
             "15 9 * * 1-5")  jobs="vol analytics" ;;
-            "30 12 * * 1-5") jobs="india analytics" ;;
-            "30 1 * * 2-6")  jobs="us_equities" ;;
+            "30 12 * * 1-5"|"45 15 * * 1-5") jobs="india analytics" ;;
+            "30 1 * * 2-6")  jobs="india us_equities analytics" ;;
             *)               jobs="$INPUT_JOBS" ;;
           esac
           echo "jobs=$jobs" >> "$GITHUB_OUTPUT"

@@ -111,13 +111,20 @@ def test_preview_goes_to_owner_only(env):
 
 
 @pytest.mark.parametrize("change", [{"subject": "Subject line goes here"}, {"html": ""}, {"hash": "h1"}])
-def test_blank_or_already_sent_issue_only_reminds_the_owner(env, change):
+def test_blank_or_already_sent_issue_sends_nothing_on_sunday(env, change):
     issue, calls = env
     issue.update(change)
-    send.run("send", smtp_factory=FakeSMTP)
+    assert send.run("send", smtp_factory=FakeSMTP) == 0
+    assert FakeSMTP.instances == []  # no subscriber mail and no reminder: backup runs stay quiet
+    assert not any(a == "sent" for a, _ in calls)
+
+
+def test_blank_issue_preview_reminds_the_owner(env):
+    issue, _ = env
+    issue.update({"subject": "Subject line goes here"})
+    send.run("preview", smtp_factory=FakeSMTP)
     msgs = FakeSMTP.instances[0].sent
     assert len(msgs) == 1 and msgs[0]["To"] == "owner@gmail.com" and msgs[0]["Subject"].startswith("Reminder")
-    assert not any(a == "sent" for a, _ in calls)
 
 
 def test_test_mode_with_to_sends_one_plain_email_and_archives_nothing(monkeypatch):

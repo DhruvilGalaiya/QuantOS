@@ -8,7 +8,7 @@ Send the QuantOS Brief.
     python -m quantos_platform.newsletter.send test --to you@example.com   # one email exactly as a subscriber sees it
 
 Env: NEWSLETTER_API_URL, NEWSLETTER_TOKEN (Apps Script web app + its key), GMAIL_USER, GMAIL_APP_PASSWORD.
-Guards: an empty or placeholder Doc, or one already sent, is never sent to subscribers; the owner gets a reminder.
+Guards: an empty or placeholder Doc, or one already sent, is never sent to subscribers; the Saturday preview reminds the owner.
 Email addresses are never printed.
 """
 
@@ -109,7 +109,9 @@ def run(mode: str, smtp_factory=None, to: str | None = None) -> int:
     if is_blank(issue) or (mode == "send" and issue.get("hash") == issue.get("last_sent_hash")):
         why = "is empty" if is_blank(issue) else "was already sent"
         print(f"This week's issue {why}; nothing goes to subscribers.")
-        if mode in ("send", "preview"):
+        # Only the Saturday preview reminds the owner. Sunday runs stay quiet: the backup runs (GitHub can start a
+        # scheduled job hours late) then see "already sent" or the cleared Doc and simply do nothing.
+        if mode == "preview":
             note = render("Reminder: write this week's QuantOS Brief", f"<p>The issue Doc {why}, so nothing was sent to subscribers.</p>"
                           "<p>Write the subject on the first line and your notes below it. The numbers are added automatically.</p>", nums, "#")
             deliver([build_message(owner, owner, "Reminder: this week's QuantOS Brief " + ("is empty" if is_blank(issue) else "was already sent"), *note, None)], smtp_factory)

@@ -78,7 +78,6 @@ function LiveLine({ i, asOf }: { i: IndexBrief; asOf: string | null | undefined 
   const t = tone(i.market.change_pct);
   return (
     <p className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-[13.5px] text-muted-foreground backdrop-blur-md">
-      <span className={cn("live-dot size-1.5 rounded-full", t === "down" ? "bg-down text-down" : "bg-up text-up")} aria-hidden />
       <span>{i.name}</span>
       <Counter value={i.market.close} locale="en-IN" decimals={2} fontSize={14} fontWeight={600} textColor="var(--foreground)" />
       <span className={cn("num font-medium", t === "down" ? "text-down" : "text-up")}>{pct(i.market.change_pct, 2, true)}</span>
