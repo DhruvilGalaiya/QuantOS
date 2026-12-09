@@ -45,3 +45,4 @@ gateway/.env
 web/.taste-skill/
 web/test-results/
 web/playwright-report/
+newsletter_preview.html

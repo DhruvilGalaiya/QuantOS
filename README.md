@@ -21,6 +21,13 @@ intervals), and how much a portfolio could lose on a bad day. Every number comes
 | US stocks | Large US companies, explained | Ratios, statements and prices in plain words |
 | Data status | Is the data fresh | Last run of every job, dataset freshness |
 
+## QuantOS Brief (weekly email)
+
+Visitors leave their email on the site; it goes straight to a Google Sheet through a Google Apps Script web app. Every
+Sunday 09:00 IST a GitHub Actions workflow sends the issue the owner wrote in a Google Doc, with a "week in numbers"
+table (India, sectors, world markets, oil, gold, rupee, bonds, volatility, regime, risk, next week's events) added
+automatically. Free: Google Sheets + Gmail + GitHub Actions. Details in [newsletter/README.md](newsletter/README.md).
+
 ## Architecture
 
 ```

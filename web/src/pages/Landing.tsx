@@ -5,6 +5,7 @@
   own UI fed by today's real data (static JSON on the public site, the gateway in development).
 */
 import { Logo } from "@/components/Logo";
+import { Subscribe } from "@/components/Subscribe";
 import type { IndexBrief, Today } from "@quantos/types";
 import { ArrowUpRight } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -187,6 +188,13 @@ function BriefFrame({ data }: { data: Today }) {
             Read the full brief
             <ArrowUpRight className="size-4" aria-hidden />
           </Link>
+        </div>
+        <div id="brief-signup" className="relative mx-auto mt-32 max-w-3xl">
+          <div className="horizon-line pointer-events-none absolute inset-x-[12%] -top-px h-px" aria-hidden />
+          <div className="relative flex flex-col items-center rounded-xl border border-white/10 bg-background px-6 py-12 text-center shadow-[0_40px_120px_-40px_rgb(239_164_58/0.35)] sm:px-12 sm:py-14">
+            <h3 className="headline text-[clamp(1.6rem,1.1rem+1.6vw,2.4rem)]">Get the QuantOS Brief every week</h3>
+            <Subscribe source="landing" className="mt-7" />
+          </div>
         </div>
       </div>
     </Section>

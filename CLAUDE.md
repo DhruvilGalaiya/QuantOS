@@ -34,6 +34,11 @@ scripts/data_bundle.sh pull   # bring the cloud's newest data/ down to this Mac 
 Owner live prices: npm run hash-password -w gateway -> put the 2 lines in gateway/.env -> restart gateway -> ⌘K "Sign in for live prices"
 (Server-Sent Events /api/v1/ticks/stream, Python /internal/v1/ticks; off in public mode). Data status page: /status (/internal/v1/system).
 npm run e2e -w @quantos/web   # Playwright smoke tests on the built site (installed Chrome; BASE=/QuantOS/ for a Pages build)
+QuantOS Brief (Sunday email): sign-up box (web/src/components/Subscribe.tsx) -> Google Apps Script web app (newsletter/apps-script/Code.gs,
+in the quantos.research@gmail.com account) -> Google Sheet. Owner writes the issue in the Google Doc "QuantOS Weekly – next issue";
+.github/workflows/weekly-email.yml previews it Sat 18:00 IST and sends Sun 09:00 IST via Gmail SMTP with an auto "week in numbers"
+(quantos_platform/newsletter/). Secrets: NEWSLETTER_API_URL, NEWSLETTER_TOKEN, GMAIL_USER, GMAIL_APP_PASSWORD. Setup: newsletter/README.md
+python -m quantos_platform.newsletter.send render|test|preview|send
 python -m quantos_platform.data.us_snapshot [--force]   # weekly US fundamentals/statements snapshot (also inside the us_equities job)
 React routes: / landing · /today · /status · /regimes/:symbol · /states/:symbol · /events/:symbol · /volatility/:symbol · /surface/:symbol · /risk · /us · /us/:ticker (all pages built; Streamlit is now the research lab only)
 

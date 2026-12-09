@@ -1,4 +1,5 @@
 import type { IndexBrief, NewsEvent, Today as TodayData } from "@quantos/types";
+import { Subscribe } from "@/components/Subscribe";
 import { Link } from "react-router";
 import { PriceCone } from "@/components/charts/PriceCone";
 import { ErrorBox, Note, PageHeader, Panel, Pill, Rich, Section, Skeleton, StatList, type StatRow, TableFrame, Term } from "@/components/kit";
@@ -341,6 +342,10 @@ export function TodayPage() {
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section title="Get the QuantOS Brief every week">
+        <Subscribe source="today" tone="app" />
       </Section>
     </>
   );

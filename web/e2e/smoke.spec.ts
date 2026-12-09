@@ -76,3 +76,21 @@ test("lower-case symbols still load their data", async ({ page }) => {
   await page.goto("states/nifty_50/");
   await expect(page.locator("h1")).toContainText("NIFTY 50");
 });
+
+test("the Sunday brief sign-up sends the email and confirms", async ({ page }) => {
+  // stand in for the Google Apps Script endpoint so the test never writes to the real Sheet
+  let sent: { email?: string; website?: string; source?: string } = {};
+  await page.route("https://script.google.com/**", async (route) => {
+    sent = JSON.parse(route.request().postData() ?? "{}");
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"ok":true}' });
+  });
+  await page.goto("today/");
+  const box = page.getByRole("textbox", { name: "Email address" });
+  await box.fill("not-an-email");
+  await page.getByRole("button", { name: "Get the QuantOS Brief" }).click();
+  await expect(page.getByRole("alert")).toContainText("doesn't look like an email");
+  await box.fill("reader@example.com");
+  await page.getByRole("button", { name: "Get the QuantOS Brief" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "You're in" })).toBeVisible();
+  expect(sent).toEqual({ email: "reader@example.com", website: "", source: "today" });
+});
