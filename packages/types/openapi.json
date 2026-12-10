@@ -3854,6 +3854,67 @@
     ],
     "title": "RiskPoint"
    },
+   "ScheduledUpdate": {
+    "properties": {
+     "market": {
+      "type": "string",
+      "title": "Market"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "at": {
+      "type": "string",
+      "title": "At"
+     },
+     "at_ist": {
+      "type": "string",
+      "title": "At Ist"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "started": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started"
+     },
+     "delay_min": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delay Min"
+     }
+    },
+    "type": "object",
+    "required": [
+     "market",
+     "mode",
+     "at",
+     "at_ist",
+     "label",
+     "state"
+    ],
+    "title": "ScheduledUpdate",
+    "description": "One planned update today (scheduler/schedule.json) and how it went."
+   },
    "Scorecard": {
     "properties": {
      "model": {
@@ -5065,6 +5126,14 @@
       },
       "type": "array",
       "title": "Runs"
+     },
+     "updates": {
+      "items": {
+       "$ref": "#/components/schemas/ScheduledUpdate"
+      },
+      "type": "array",
+      "title": "Updates",
+      "default": []
      }
     },
     "type": "object",

@@ -47,11 +47,24 @@ class JobRun(Model):
     message: str = ""
 
 
+class ScheduledUpdate(Model):
+    """One planned update today (scheduler/schedule.json) and how it went."""
+    market: str
+    mode: str
+    at: str
+    at_ist: str
+    label: str
+    state: str                    # upcoming | on time | late | missed | failed | running | not needed
+    started: str | None = None
+    delay_min: int | None = None
+
+
 class System(Model):
     now: str
     jobs: list[JobSummary]
     freshness: list[Freshness]
     runs: list[JobRun]
+    updates: list[ScheduledUpdate] = []
 
 
 # ------------------------------------------------------------------ live ticks (owner only)

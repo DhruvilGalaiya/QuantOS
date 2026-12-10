@@ -1211,6 +1211,28 @@ export interface components {
             /** P95 */
             p95?: number | null;
         };
+        /**
+         * ScheduledUpdate
+         * @description One planned update today (scheduler/schedule.json) and how it went.
+         */
+        ScheduledUpdate: {
+            /** Market */
+            market: string;
+            /** Mode */
+            mode: string;
+            /** At */
+            at: string;
+            /** At Ist */
+            at_ist: string;
+            /** Label */
+            label: string;
+            /** State */
+            state: string;
+            /** Started */
+            started?: string | null;
+            /** Delay Min */
+            delay_min?: number | null;
+        };
         /** Scorecard */
         Scorecard: {
             /** Model */
@@ -1546,6 +1568,11 @@ export interface components {
             freshness: components["schemas"]["Freshness"][];
             /** Runs */
             runs: components["schemas"]["JobRun"][];
+            /**
+             * Updates
+             * @default []
+             */
+            updates: components["schemas"]["ScheduledUpdate"][];
         };
         /** Tail */
         Tail: {

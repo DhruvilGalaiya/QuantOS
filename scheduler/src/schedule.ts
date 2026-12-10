@@ -1,5 +1,6 @@
 // The QuantOS update schedule: which data run is due at a given moment. Pure functions, no I/O, so the rules
-// can be tested without Cloudflare or GitHub. Edit SLOTS to change times (docs/live-updates-plan.md).
+// can be tested without Cloudflare or GitHub. The times live in ../schedule.json (docs/live-updates-plan.md).
+import schedule from "../schedule.json" with { type: "json" };
 
 export type Market = "india" | "us";
 
@@ -9,19 +10,11 @@ export interface Slot {
   mode: string;          // run label; the backup looks for a successful run with label `after`
   jobs: string;          // quantos_platform.jobs to run, in order
   after?: string;        // backup only: start this slot only if no `after` run succeeded today
+  label?: string;        // plain words for the Data status page
 }
 
-export const SLOTS: Slot[] = [
-  { market: "india", at: "09:16", mode: "india-prices", jobs: "prices" },
-  { market: "india", at: "11:15", mode: "india-prices", jobs: "prices" },
-  { market: "india", at: "13:15", mode: "india-prices", jobs: "prices" },
-  { market: "india", at: "15:15", mode: "india-prices", jobs: "prices vol analytics" },
-  { market: "india", at: "15:50", mode: "india-close", jobs: "india analytics" },
-  { market: "india", at: "18:00", mode: "backup", jobs: "india analytics", after: "india-close" },
-  // New York time follows US daylight saving by itself: 10:30 is one hour after the open all year
-  { market: "us", at: "10:30", mode: "us-prices", jobs: "us_prices" },
-  { market: "us", at: "16:15", mode: "us-close", jobs: "us_prices" },
-];
+// one schedule for the Worker and the Data status page
+export const SLOTS: Slot[] = schedule.slots as Slot[];
 
 const ZONE: Record<Market, string> = { india: "Asia/Kolkata", us: "America/New_York" };
 

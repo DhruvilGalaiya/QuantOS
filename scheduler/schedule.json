@@ -1,0 +1,13 @@
+{
+  "_note": "The QuantOS update schedule. Read by the Cloudflare Worker (src/schedule.ts) and the Data status page (quantos_platform/services/system.py). India times are IST, US times New York time (follows US daylight saving). After editing: cd scheduler && npm test && npx wrangler@4 deploy, and push.",
+  "slots": [
+    { "market": "india", "at": "09:16", "mode": "india-prices", "jobs": "prices", "label": "Opening prices" },
+    { "market": "india", "at": "11:15", "mode": "india-prices", "jobs": "prices", "label": "Prices" },
+    { "market": "india", "at": "13:15", "mode": "india-prices", "jobs": "prices", "label": "Prices" },
+    { "market": "india", "at": "15:15", "mode": "india-prices", "jobs": "prices vol analytics", "label": "Prices and volatility surfaces" },
+    { "market": "india", "at": "15:50", "mode": "india-close", "jobs": "india analytics", "label": "Close: prices, models, analytics" },
+    { "market": "india", "at": "18:00", "mode": "backup", "jobs": "india analytics", "after": "india-close", "label": "Backup, only if the close run failed" },
+    { "market": "us", "at": "10:30", "mode": "us-prices", "jobs": "us_prices", "label": "US prices, an hour after the open" },
+    { "market": "us", "at": "16:15", "mode": "us-close", "jobs": "us_prices", "label": "US closing prices" }
+  ]
+}

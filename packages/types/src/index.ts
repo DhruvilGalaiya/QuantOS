@@ -48,5 +48,7 @@ export type Quote = S["Quote"];
 export type System = S["System"];
 export type JobSummary = S["JobSummary"];
 export type JobRun = S["JobRun"];
+export type ScheduledUpdate = S["ScheduledUpdate"];
+export type LivePrices = S["LivePrices"];
 export type Ticks = S["Ticks"];
 export type LiveQuote = S["LiveQuote"];

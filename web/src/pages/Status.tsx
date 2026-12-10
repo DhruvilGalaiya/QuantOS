@@ -1,4 +1,4 @@
-import type { JobRun, JobSummary, System } from "@quantos/types";
+import type { JobRun, JobSummary, ScheduledUpdate, System } from "@quantos/types";
 import { useEffect } from "react";
 import { CineHero, CineSection, Method, Spot } from "@/components/cine";
 import { ErrorBox, Skeleton } from "@/components/kit";
@@ -79,6 +79,56 @@ function RunsTable({ runs }: { runs: JobRun[] }) {
   );
 }
 
+const STATE: Record<string, { word: string; cls: string }> = {
+  "on time": { word: "On time", cls: "border-up/50 text-up" },
+  late: { word: "Late", cls: "border-saffron/50 text-saffron" },
+  missed: { word: "Missed", cls: "border-down/50 text-down" },
+  failed: { word: "Failed", cls: "border-down/50 text-down" },
+  running: { word: "Running", cls: "border-line text-muted-foreground" },
+  upcoming: { word: "Upcoming", cls: "border-line text-faint" },
+  "not needed": { word: "Not needed", cls: "border-line text-faint" },
+};
+
+function UpdatesTable({ rows }: { rows: ScheduledUpdate[] }) {
+  return (
+    <div className="mt-8 overflow-x-auto rounded-2xl ring-1 ring-line">
+      <table className="w-full min-w-[620px] text-left text-[14px]">
+        <thead className="text-[12.5px] text-faint">
+          <tr className="border-b border-line">
+            <th className="px-4 py-3 font-normal">Planned (IST)</th>
+            <th className="px-4 py-3 font-normal">Update</th>
+            <th className="px-4 py-3 font-normal">Status</th>
+            <th className="px-4 py-3 text-right font-normal">Started</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((u) => {
+            const s = STATE[u.state] ?? { word: u.state, cls: "border-line text-muted-foreground" };
+            return (
+              <tr key={`${u.market}-${u.at}`} className="border-b border-line/60 last:border-0">
+                <td className="num px-4 py-3 text-muted-foreground">{u.at_ist}</td>
+                <td className="px-4 py-3 text-foreground">
+                  {u.market === "us" && <span className="mr-2 text-faint">US</span>}
+                  {u.label}
+                </td>
+                <td className="px-4 py-3">
+                  <span className={cn("inline-flex rounded-full border px-2.5 py-0.5 text-[12.5px]", s.cls)}>
+                    {s.word}
+                    {u.state === "late" && u.delay_min != null ? `, ${u.delay_min} min` : ""}
+                  </span>
+                </td>
+                <td className="num px-4 py-3 text-right text-muted-foreground">
+                  {u.started ? new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date(u.started)) : DASH}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function headline(d: System): { title: string; failing: JobSummary[] } {
   const ran = d.jobs.filter((j) => j.last_ok != null);
   const failing = ran.filter((j) => j.last_ok === false);
@@ -131,7 +181,20 @@ export function StatusPage() {
         </dl>
       </CineHero>
 
-      <CineSection id="jobs" title="Four jobs keep the data current" lede="Each runs on a schedule in India time. GitHub can start a run a little late when it is busy.">
+      <CineSection
+        id="today"
+        title="Today's updates"
+        lede="Each planned update and when it actually started. On time means within 10 minutes; a run that never started within 30 minutes is missed."
+      >
+        {data.updates.length ? (
+          <UpdatesTable rows={data.updates} />
+        ) : (
+          <p className="mt-8 text-muted-foreground">No updates are planned today: NSE and the US markets are closed.</p>
+        )}
+        <p className="mt-4 text-[13px] text-faint">As of {stamp(data.now)}, when this page was last rebuilt.</p>
+      </CineSection>
+
+      <CineSection id="jobs" title={`${data.jobs.length} jobs keep the data current`} lede="A timer on Cloudflare starts each run on time; GitHub does the work.">
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {data.jobs.map((j) => (
             <JobCard key={j.job} j={j} now={data.now} />
@@ -155,8 +218,8 @@ export function StatusPage() {
         {data.runs.length ? <RunsTable runs={data.runs} /> : <p className="mt-8 text-muted-foreground">No runs recorded yet.</p>}
         <Method>
           <p>
-            A scheduled workflow on GitHub Actions restores the newest data, runs the jobs, saves the data back as one file on the repository's
-            data-latest release, and rebuilds this site. Index prices and option chains come from Upstox, US prices from Yahoo Finance.
+            A small timer program on Cloudflare starts a workflow on GitHub Actions at each planned time. The workflow restores the newest data, runs
+            the jobs, saves the data back as one file on the repository's data-latest release, and rebuilds this site when anything changed. Index prices and option chains come from Upstox, US prices from Yahoo Finance.
           </p>
           <p>Times on this page are measured from when the site was last built.</p>
         </Method>

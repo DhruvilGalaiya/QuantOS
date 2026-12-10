@@ -10,6 +10,7 @@ REGIME_LABEL = {"BULL": "Bull", "SIDEWAYS": "Sideways", "BEAR": "Bear"}
 # datasets the platform reports freshness for (status.sqlite `freshness` table)
 DATASETS = {
     "india_daily": "Index prices (daily)",
+    "live_prices": "Index prices (during market hours)",
     "analytics": "Analytics (volatility, events, states, risk)",
     "options_snapshot": "Option chain snapshot",
     "v11": "Next-session model",

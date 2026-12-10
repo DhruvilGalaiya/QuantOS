@@ -1,7 +1,7 @@
 # QuantOS: on-time price updates through the day (plan)
 
 Goal: the public site shows fresh Indian prices every ~2 hours while NSE is open, a full update after the
-close, and US prices twice a day, on time and for free. Status: **A and B live (11 Dec). Left: watch Fri 11 Dec (A5 in-hours run, B5), then C1 status page and C2 email check.** Tick steps off here.
+close, and US prices twice a day, on time and for free. Status: **A, B and C live (11 Dec). Left: confirm the first on-time trading day, Fri 11 Dec (A5 in-hours run). D optional.** Tick steps off here.
 
 ## Why this design (decided 10 Dec 2026)
 
@@ -72,8 +72,8 @@ More often later = edit one table in the Worker (Section D).
 
 ## Section C: monitoring and upkeep
 
-- [ ] C1. Data status page (/status): last price update per market, on time or late, any missed run.
-- [ ] C2. Failure emails: runs started with the owner's token count as the owner's, so GitHub emails failures;
+- [x] C1. (built 11 Dec: "Today's updates" table on /status, reads scheduler/schedule.json) Data status page (/status): last price update per market, on time or late, any missed run.
+- [x] C2. (owner set 11 Dec) Failure emails: runs started with the owner's token count as the owner's, so GitHub emails failures;
       check Settings -> Notifications -> Actions is on.
 - [x] C3. Token renewal: note the expiry date here and in CLAUDE.md; if it lapses, only on-time runs stop
       (the safety-net crons keep the site updating).

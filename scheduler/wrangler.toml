@@ -5,7 +5,7 @@ compatibility_date = "2026-12-01"
 workers_dev = false          # no public URL: the Worker only runs on its timer
 
 [triggers]
-crons = ["* * * * *"]        # every minute; the schedule itself is SLOTS in src/schedule.ts
+crons = ["* * * * *"]        # every minute; the schedule itself is schedule.json
 
 [vars]
 REPO = "DhruvilGalaiya/QuantOS"
