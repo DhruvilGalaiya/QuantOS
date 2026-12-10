@@ -20,13 +20,14 @@ function MarketStatus() {
   const live = data.mode !== "static";
   const open = live && (ticks?.market_open ?? data.market_open);
   const streaming = ticks != null && connected;
+  if (!live && !intraday) return null; // public site between updates: the header's "Close of …" says enough
   return (
     <span
       className="flex items-center gap-2 text-muted-foreground"
-      title={live ? (streaming ? "Live prices from Upstox" : undefined) : intraday ? "Prices update about every two hours while NSE is open" : "Public site: end-of-day data"}
+      title={live ? (streaming ? "Live prices from Upstox" : undefined) : "Prices update about every two hours while NSE is open"}
     >
       <span className={cn("size-1.5 rounded-full", open || intraday ? "bg-up" : "bg-faint", streaming && open && "live-dot")} aria-hidden />
-      {open ? (streaming ? "Live, NSE open" : "NSE open") : live ? "NSE closed" : intraday ? "Intraday prices" : "End-of-day data"}
+      {open ? (streaming ? "Live, NSE open" : "NSE open") : live ? "NSE closed" : "Intraday prices"}
     </span>
   );
 }

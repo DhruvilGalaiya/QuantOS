@@ -2052,7 +2052,7 @@
      },
      "history": {
       "items": {
-       "$ref": "#/components/schemas/SeriesPoint"
+       "$ref": "#/components/schemas/OhlcPoint"
       },
       "type": "array",
       "title": "History"
@@ -2738,6 +2738,58 @@
      "date"
     ],
     "title": "Occurrence"
+   },
+   "OhlcPoint": {
+    "properties": {
+     "time": {
+      "type": "string",
+      "title": "Time"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "open": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Open"
+     },
+     "high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low"
+     }
+    },
+    "type": "object",
+    "required": [
+     "time",
+     "value"
+    ],
+    "title": "OhlcPoint",
+    "description": "One daily bar: `value` is the close (so line charts read it as before), plus the open, high and low."
    },
    "OverviewRow": {
     "properties": {

@@ -704,7 +704,7 @@ export interface components {
             vol: components["schemas"]["Vol"];
             implied?: components["schemas"]["Implied"] | null;
             /** History */
-            history: components["schemas"]["SeriesPoint"][];
+            history: components["schemas"]["OhlcPoint"][];
         };
         /** IndexReading */
         IndexReading: {
@@ -905,6 +905,22 @@ export interface components {
             h21?: number | null;
             /** H63 */
             h63?: number | null;
+        };
+        /**
+         * OhlcPoint
+         * @description One daily bar: `value` is the close (so line charts read it as before), plus the open, high and low.
+         */
+        OhlcPoint: {
+            /** Time */
+            time: string;
+            /** Value */
+            value: number;
+            /** Open */
+            open?: number | null;
+            /** High */
+            high?: number | null;
+            /** Low */
+            low?: number | null;
         };
         /** OverviewRow */
         OverviewRow: {

@@ -21,14 +21,18 @@ UNUSUAL_MIN_N = 10           # ... and with at least this many past cases
 
 
 def _history(symbol: str, as_of: str | None) -> list[dict]:
+    """Daily bars for the price chart: close as `value` (line view) plus open, high and low (candle view)."""
     try:
-        c = load_daily(symbol)["close"]
+        df = load_daily(symbol)
     except (OSError, KeyError, ValueError):
         return []
     if as_of:
-        c = c.loc[:as_of]
-    c = c.iloc[-HISTORY_SESSIONS:]
-    return [{"time": d.strftime("%Y-%m-%d"), "value": round(float(v), 2)} for d, v in c.items()]
+        df = df.loc[:as_of]
+    df = df.iloc[-HISTORY_SESSIONS:]
+    r = lambda v: None if pd.isna(v) else round(float(v), 2)  # noqa: E731
+    cols = [c for c in ("open", "high", "low") if c in df.columns]
+    return [{"time": d.strftime("%Y-%m-%d"), "value": r(row["close"]), **{c: r(row[c]) for c in cols}}
+            for d, row in df.iterrows() if not pd.isna(row["close"])]
 
 
 def _state(symbol: str) -> dict | None:

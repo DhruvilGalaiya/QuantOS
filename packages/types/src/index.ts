@@ -13,6 +13,7 @@ export type State = S["State"];
 export type Vol = S["Vol"];
 export type Implied = S["Implied"];
 export type SeriesPoint = S["SeriesPoint"];
+export type OhlcPoint = S["OhlcPoint"];
 export type EventHit = S["EventHit"];
 export type NewsEvent = S["NewsEvent"];
 

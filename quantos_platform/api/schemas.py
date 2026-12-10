@@ -88,6 +88,15 @@ class SeriesPoint(Model):
     value: float
 
 
+class OhlcPoint(Model):
+    """One daily bar: `value` is the close (so line charts read it as before), plus the open, high and low."""
+    time: str
+    value: float
+    open: float | None = None
+    high: float | None = None
+    low: float | None = None
+
+
 class Market(Model):
     as_of: str
     close: float
@@ -165,7 +174,7 @@ class IndexBrief(Model):
     state: State | None = None
     vol: Vol
     implied: Implied | None = None
-    history: list[SeriesPoint]
+    history: list[OhlcPoint]
 
 
 class EventHit(Model):

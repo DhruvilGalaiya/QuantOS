@@ -79,7 +79,7 @@ More often later = edit one table in the Worker (Section D).
       (the safety-net crons keep the site updating).
 - [x] C4. CLAUDE.md: short "Price updates" section (schedule, Worker, how to change times).
 
-## Section D: later, optional
+## Section D: later, optional (tracked in docs/todo.md)
 
 - Hourly or every 15 minutes: edit the Worker's table (each update needs ~8 min to reach the site, so 15 min
   is the practical floor with rebuilds).
