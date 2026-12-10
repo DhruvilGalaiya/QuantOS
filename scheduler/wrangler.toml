@@ -1,0 +1,15 @@
+# QuantOS scheduler (Cloudflare Workers, free plan). Deploy: cd scheduler && npx wrangler@4 deploy
+name = "quantos-scheduler"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false          # no public URL: the Worker only runs on its timer
+
+[triggers]
+crons = ["* * * * *"]        # every minute; the schedule itself is SLOTS in src/schedule.ts
+
+[vars]
+REPO = "DhruvilGalaiya/QuantOS"
+WORKFLOW = "daily-data.yml"
+
+[observability]
+enabled = true               # logs in the Cloudflare dashboard (Workers -> quantos-scheduler -> Logs)

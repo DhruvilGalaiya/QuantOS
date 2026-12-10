@@ -1,0 +1,9 @@
+{
+  "name": "quantos-scheduler",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test src/schedule.test.ts",
+    "deploy": "npx wrangler@4 deploy"
+  }
+}

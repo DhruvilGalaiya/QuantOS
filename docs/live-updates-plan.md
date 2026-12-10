@@ -1,7 +1,7 @@
 # QuantOS: on-time price updates through the day (plan)
 
 Goal: the public site shows fresh Indian prices every ~2 hours while NSE is open, a full update after the
-close, and US prices twice a day, on time and for free. Status: **Section A built locally (A1-A4); A5 = push and one manual run per mode on GitHub.** Tick steps off here.
+close, and US prices twice a day, on time and for free. Status: **A and B live (11 Dec). Left: watch Fri 11 Dec (A5 in-hours run, B5), then C1 status page and C2 email check.** Tick steps off here.
 
 ## Why this design (decided 10 Dec 2026)
 
@@ -56,28 +56,28 @@ More often later = edit one table in the Worker (Section D).
       the label reads "Live at 11:15 IST" in market hours and "Close of Wed 09 Dec" after. Models untouched.
 - [x] A4. Workflow: a `mode` input (india-prices, india-close, us-prices, us-close, catch-up), the mode in the run
       name (so a backup can tell whether the close run succeeded), and **no redeploy when nothing changed**.
-- [ ] A5. Tests, local check, one manual run of each mode on GitHub, screenshots. Push only after approval.
+- [~] A5. (pushed 11 Dec; india-prices skipped correctly off-hours with no redeploy; us-prices OK, 114 files, deployed. Left: one india-prices run in NSE hours.) Tests, local check, one manual run of each mode on GitHub, screenshots. Push only after approval.
 
 ## Section B: on-time trigger (Cloudflare Worker, free)
 
-- [ ] B1. **Owner:** create a free Cloudflare account (dash.cloudflare.com). Claude does not create accounts.
-- [ ] B2. **Owner:** GitHub -> Settings -> Developer settings -> Fine-grained token: only the QuantOS repo,
+- [x] B1. **Owner:** create a free Cloudflare account (dash.cloudflare.com). Claude does not create accounts.
+- [x] B2. **Owner:** GitHub -> Settings -> Developer settings -> Fine-grained token: only the QuantOS repo,
       permission "Actions: Read and write", longest expiry offered. Never paste it in chat.
-- [ ] B3. Claude: `scheduler/` Worker (TypeScript, in this repo): timer every 5 min; looks up the table above in
+- [x] B3. Claude: `scheduler/` Worker (TypeScript, in this repo): timer every 5 min; looks up the table above in
       IST / New York time; starts the matching run via the GitHub API; for backups first checks whether the
       main run succeeded.
-- [ ] B4. Owner runs `! npx wrangler login`, then `! npx wrangler secret put GH_TOKEN` (pastes the token there);
+- [x] B4. (Worker live 11 Dec 01:34 IST; test dispatch reached GitHub in ~2 s) Owner runs `! npx wrangler login`, then `! npx wrangler secret put GH_TOKEN` (pastes the token there);
       Claude deploys the Worker.
-- [ ] B5. Trim GitHub crons to the safety net (18:30 IST and 07:00 IST), watch one full trading day, fix timings.
+- [x] B5. (pushed 11 Dec; first on-time day = Fri 11 Dec) Trim GitHub crons to the safety net (18:30 IST and 07:00 IST), watch one full trading day, fix timings.
 
 ## Section C: monitoring and upkeep
 
 - [ ] C1. Data status page (/status): last price update per market, on time or late, any missed run.
 - [ ] C2. Failure emails: runs started with the owner's token count as the owner's, so GitHub emails failures;
       check Settings -> Notifications -> Actions is on.
-- [ ] C3. Token renewal: note the expiry date here and in CLAUDE.md; if it lapses, only on-time runs stop
+- [x] C3. Token renewal: note the expiry date here and in CLAUDE.md; if it lapses, only on-time runs stop
       (the safety-net crons keep the site updating).
-- [ ] C4. CLAUDE.md: short "Price updates" section (schedule, Worker, how to change times).
+- [x] C4. CLAUDE.md: short "Price updates" section (schedule, Worker, how to change times).
 
 ## Section D: later, optional
 
@@ -85,4 +85,4 @@ More often later = edit one table in the Worker (Section D).
   is the practical floor with rebuilds).
 - Real-time prices: a second free Worker serving live index prices straight to the page, no rebuilds.
 
-Token expiry date: ____ (fill in at B2)
+Token expiry date: **11 December 2027** (GitHub fine-grained token "QuantOS scheduler"; renew before then and run `npx wrangler@4 secret put GH_TOKEN` in scheduler/)

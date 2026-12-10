@@ -28,8 +28,14 @@ npm run typecheck && npm run lint && npm test      # web + gateway checks (CI: .
 Public site: https://dhruvilgalaiya.github.io/QuantOS/ deployed by .github/workflows/deploy-site.yml on every push to main that
 touches data/, quantos_platform/, web/ (export JSON from committed artifacts -> VITE_BASE=/QuantOS/ build -> web/scripts/prerender.mjs
 writes per-route HTML, 404.html, sitemap.xml, robots.txt). Pages source must be "GitHub Actions".
-Daily data: .github/workflows/daily-data.yml runs the jobs on GitHub (14:45 IST vol, 18:00 IST india+analytics, 07:00 IST US;
-manual "Run workflow" too), saves data/ to the "data-latest" release (not git), then redeploys. Needs repo secret UPSTOX_ANALYTICS_TOKEN.
+Daily data: .github/workflows/daily-data.yml runs the jobs on GitHub, saves data/ to the "data-latest" release (not git), then
+redeploys (skipped when a run changed nothing). Needs repo secret UPSTOX_ANALYTICS_TOKEN. Runs are started ON TIME by a free
+Cloudflare Worker (scheduler/, account quantos.research@gmail.com): India prices 09:16/11:15/13:15/15:15 IST (+vol at 15:15),
+close 15:50, backup 18:00 if the close failed; US prices 10:30 and 16:15 New York time. Change times in scheduler/src/schedule.ts,
+then: cd scheduler && npm test && npx wrangler@4 deploy. GitHub's own crons (18:30, 07:00 IST) are only a safety net.
+Worker secret GH_TOKEN = fine-grained GitHub token "QuantOS scheduler" (Actions read/write, QuantOS only), EXPIRES 11 Dec 2027:
+renew it, then cd scheduler && npx wrangler@4 secret put GH_TOKEN. Intraday prices: jobs prices / us_prices; display only.
+Plan + checklist: docs/live-updates-plan.md
 scripts/data_bundle.sh pull   # bring the cloud's newest data/ down to this Mac (do this before running jobs locally)
 Owner live prices: npm run hash-password -w gateway -> put the 2 lines in gateway/.env -> restart gateway -> ⌘K "Sign in for live prices"
 (Server-Sent Events /api/v1/ticks/stream, Python /internal/v1/ticks; off in public mode). Data status page: /status (/internal/v1/system).
