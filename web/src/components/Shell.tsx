@@ -1,5 +1,5 @@
 import { Logo } from "@/components/Logo";
-import { Moon, Search, Sun } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, Moon, Search, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -81,12 +81,25 @@ function Ticker() {
   );
 }
 
-function Rail({ className }: { className?: string }) {
+function Rail({ className, onCollapse }: { className?: string; onCollapse?: () => void }) {
   return (
     <nav aria-label="Pages" className={className}>
-      {NAV.map((g) => (
+      {NAV.map((g, gi) => (
         <div key={g.group} className="mb-6">
-          <p className="mb-1.5 px-3 text-[12px] text-faint">{g.group}</p>
+          <div className="mb-1.5 flex items-center justify-between pl-3 pr-2">
+            <p className="text-[12px] text-faint">{g.group}</p>
+            {gi === 0 && onCollapse && (
+              <button
+                type="button"
+                onClick={onCollapse}
+                aria-label="Hide the side panel"
+                title="Hide the side panel"
+                className="grid size-6 place-items-center rounded-sm text-faint transition-colors hover:bg-panel-2 hover:text-foreground active:scale-95"
+              >
+                <ChevronsLeft className="size-4" aria-hidden />
+              </button>
+            )}
+          </div>
           <ul>
             {g.items.map((it) => (
               <li key={it.to}>
@@ -110,6 +123,20 @@ function Rail({ className }: { className?: string }) {
       ))}
     </nav>
   );
+}
+
+/** Whether the side panel is open, remembered across pages and visits. */
+function useRailOpen(): [boolean, (open: boolean) => void] {
+  const [open, setOpen] = useState(() => typeof window === "undefined" || window.localStorage.getItem("quantos.rail") !== "closed");
+  const set = (v: boolean) => {
+    setOpen(v);
+    try {
+      window.localStorage.setItem("quantos.rail", v ? "open" : "closed");
+    } catch {
+      /* private mode: just not remembered */
+    }
+  };
+  return [open, set];
 }
 
 /** "g" then a page key jumps to that page (g t = Today, g r = Regimes, ...). */
@@ -139,6 +166,7 @@ export function Shell() {
   const { theme, toggle } = useTheme();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { data: today } = useRoute("today");
+  const [railOpen, setRailOpen] = useRailOpen();
   useGoShortcuts();
 
   return (
@@ -195,10 +223,34 @@ export function Shell() {
         </nav>
       </header>
       <div className="flex">
-        <aside className="sticky top-12 hidden h-[calc(100dvh-3rem)] w-56 shrink-0 overflow-y-auto border-r border-line py-5 md:block">
-          <Rail />
+        {/* the side panel slides shut to give the page the full width; the width animates, the links keep their size */}
+        <aside
+          aria-hidden={!railOpen}
+          inert={!railOpen}
+          className={cn(
+            "sticky top-12 hidden h-[calc(100dvh-3rem)] shrink-0 overflow-x-hidden overflow-y-auto border-line transition-[width,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none md:block",
+            railOpen ? "w-56 border-r" : "w-0 border-r border-transparent",
+          )}
+        >
+          <Rail
+            onCollapse={() => setRailOpen(false)}
+            className={cn("w-56 py-5 transition-opacity duration-200 motion-reduce:transition-none", railOpen ? "opacity-100" : "opacity-0")}
+          />
         </aside>
-        <main id="main" className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
+        <button
+          type="button"
+          onClick={() => setRailOpen(true)}
+          aria-label="Show the side panel"
+          title="Show the side panel"
+          tabIndex={railOpen ? -1 : 0}
+          className={cn(
+            "fixed left-2 top-[3.6rem] z-20 hidden size-8 place-items-center rounded-md border border-line bg-panel/90 text-muted-foreground backdrop-blur transition-[opacity,transform] duration-300 hover:text-foreground active:scale-95 motion-reduce:transition-none md:grid",
+            railOpen ? "pointer-events-none -translate-x-2 opacity-0" : "translate-x-0 opacity-100",
+          )}
+        >
+          <ChevronsRight className="size-4" aria-hidden />
+        </button>
+        <main id="main" className={cn("min-w-0 flex-1 px-4 py-6 transition-[padding] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none md:px-8 md:py-8", !railOpen && "md:pl-14")}>
           <Outlet />
         </main>
       </div>
