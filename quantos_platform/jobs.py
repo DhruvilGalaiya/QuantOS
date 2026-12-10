@@ -5,6 +5,8 @@ QuantOS | Job runner: the only code that fetches data or runs models.
     python -m quantos_platform.jobs vol          # option-chain snapshot -> IV surfaces
     python -m quantos_platform.jobs playbook     # 15-min bars + 15:15 signal -> paper log
     python -m quantos_platform.jobs us_equities  # US stock closes for the US Stocks page
+    python -m quantos_platform.jobs prices       # intraday index prices for the site (NSE hours only)
+    python -m quantos_platform.jobs us_prices    # US closes only, no fundamentals (intraday or after the close)
     python -m quantos_platform.jobs analytics    # volatility & edge, event studies, Today brief (reads stored data)
     python -m quantos_platform.jobs all          # everything above
     python -m quantos_platform.jobs status       # last runs + data freshness
@@ -131,8 +133,37 @@ def job_playbook(force: bool = False) -> dict:
     return out
 
 
-def job_us_equities(force: bool = False) -> dict:
-    """Top up daily closes for the US Stocks universe."""
+LIVE_SYMBOLS = {"NIFTY_50": "NIFTY 50", "NIFTY_BANK": "NIFTY BANK", "SENSEX": "SENSEX", "INDIA_VIX": "India VIX"}
+
+
+def job_prices(force: bool = False) -> dict:
+    """Intraday index prices for the public site (display only: no model sees them). Runs only while NSE is open,
+    plus ten minutes after the close; on holidays and weekends it writes nothing."""
+    from quantos_platform.analytics import write_json
+    from quantos_platform.data.daily import fetch_live_quotes
+
+    now = calendar.now_ist()
+    if not force and not (calendar.is_session(now) and calendar.OPEN <= now.strftime("%H:%M") <= "15:40"):
+        return {"skipped": "NSE closed"}
+    raw = fetch_live_quotes(list(LIVE_SYMBOLS))
+    quotes = []
+    for sym, name in LIVE_SYMBOLS.items():
+        q = raw.get(sym)
+        if not q:
+            continue
+        prev = q.get("prev_close")
+        quotes.append({"symbol": sym, "name": name, "ltp": q["ltp"], "prev_close": prev,
+                       "change_pct": (q["ltp"] / prev - 1) if prev else None})
+    if not quotes:
+        raise RuntimeError("Upstox returned no prices")
+    write_json("live_prices.json", {"ts": now.isoformat(), "date": f"{now:%Y-%m-%d}", "quotes": quotes})
+    status.set_freshness("live_prices", now.strftime("%Y-%m-%d %H:%M"))
+    return {"ts": now.isoformat(), "quotes": len(quotes)}
+
+
+def _us_closes() -> tuple[list[str], dict]:
+    """Top up daily closes for every US ticker. A run during US hours stores today's bar so far; the next run
+    re-downloads the last two weeks and replaces it with the final close."""
     from quantos_platform.data.us_equities import load_us_asset, update_us_asset
     from quantos_platform.data.us_universe import load_universe
 
@@ -148,6 +179,18 @@ def job_us_equities(force: bool = False) -> dict:
         status.set_freshness("us_equities", str(pd.Timestamp(last).date()))
     if tickers and len(failed) == len(tickers):
         raise RuntimeError(f"all US updates failed: {next(iter(failed.values()))}")
+    return tickers, failed
+
+
+def job_us_prices(force: bool = False) -> dict:
+    """US closes only (quick): the intraday and after-close US runs."""
+    tickers, failed = _us_closes()
+    return {"tickers": len(tickers), "failed": failed}
+
+
+def job_us_equities(force: bool = False) -> dict:
+    """Top up daily closes for the US Stocks universe, plus the weekly fundamentals refresh."""
+    tickers, failed = _us_closes()
     # fundamentals and statements change quarterly: refresh each ticker's snapshot about once a week
     from quantos_platform.data import us_snapshot
 
@@ -202,6 +245,8 @@ JOBS: dict[str, Callable[[bool], dict]] = {
     "vol": job_vol,
     "playbook": job_playbook,
     "us_equities": job_us_equities,
+    "prices": job_prices,
+    "us_prices": job_us_prices,
     "analytics": job_analytics,   # last: `all` runs it after the data jobs
 }
 

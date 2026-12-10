@@ -53,7 +53,9 @@ test("Today shows the exported closing levels", async ({ page, request, baseURL 
   for (const i of today.indices) {
     await page.getByRole("combobox", { name: "Index", exact: true }).selectOption(i.symbol);
     await expect(page.locator("main h1").first()).toContainText(i.name);
-    await expect(page.getByText(inr(i.market.close)).first()).toBeVisible();
+    // intraday prices replace the close in the header while they are newer than it
+    const live = today.live?.quotes.find((q: { symbol: string }) => q.symbol === i.symbol);
+    await expect(page.locator("main h1").first()).toContainText(inr(live ? live.ltp : i.market.close));
   }
   // readings: one index at a time from their own dropdown
   for (const r of today.readings) {

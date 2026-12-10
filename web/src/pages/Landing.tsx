@@ -21,6 +21,7 @@ import { PriceCone } from "@/components/charts/PriceCone";
 import { IndexPanel } from "@/pages/Today";
 import { useRoute } from "@/lib/api";
 import { day, level, pct, rupees, tone } from "@/lib/format";
+import { livePrice, liveTime } from "@/lib/live";
 import { cn } from "@/lib/utils";
 
 const REPO = "https://github.com/DhruvilGalaiya/QuantOS";
@@ -70,24 +71,26 @@ function Nav() {
 }
 
 // ------------------------------------------------------------------ hero
-function LiveIndex({ i }: { i: IndexBrief }) {
-  const t = tone(i.market.change_pct);
+function LiveIndex({ i, today }: { i: IndexBrief; today: Today | undefined }) {
+  const p = livePrice(today, i.symbol) ?? { price: i.market.close, change_pct: i.market.change_pct };
+  const t = tone(p.change_pct);
   return (
     <span className="inline-flex items-center gap-x-2.5">
       <span>{i.name}</span>
-      <Counter value={i.market.close} locale="en-IN" decimals={2} fontSize={14} fontWeight={600} textColor="var(--foreground)" />
-      <span className={cn("num font-medium", t === "down" ? "text-down" : "text-up")}>{pct(i.market.change_pct, 2, true)}</span>
+      <Counter value={p.price} locale="en-IN" decimals={2} fontSize={14} fontWeight={600} textColor="var(--foreground)" />
+      <span className={cn("num font-medium", t === "down" ? "text-down" : "text-up")}>{pct(p.change_pct, 2, true)}</span>
     </span>
   );
 }
 
-function LiveLine({ indices, asOf }: { indices: IndexBrief[]; asOf: string | null | undefined }) {
+function LiveLine({ indices, asOf, today }: { indices: IndexBrief[]; asOf: string | null | undefined; today: Today | undefined }) {
+  const at = liveTime(today);
   return (
     <p className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full border border-white/10 max-sm:rounded-2xl bg-white/[0.04] px-4 py-1.5 text-[13.5px] text-muted-foreground backdrop-blur-md">
       {indices.map((i) => (
-        <LiveIndex key={i.symbol} i={i} />
+        <LiveIndex key={i.symbol} i={i} today={today} />
       ))}
-      <span>{day(asOf)}</span>
+      <span>{at ? `${day(today?.live?.ts)}, ${at}` : day(asOf)}</span>
     </p>
   );
 }
@@ -118,7 +121,7 @@ function Hero({ data, reduce }: { data: Today | undefined; reduce: boolean }) {
       </div>
 
       <div className="wrap flex flex-col items-center text-center">
-        <div className="min-h-9">{live.length > 0 && <LiveLine indices={live} asOf={data?.as_of} />}</div>
+        <div className="min-h-9">{live.length > 0 && <LiveLine indices={live} asOf={data?.as_of} today={data} />}</div>
         <h1 className="headline mt-7 max-w-[16ch] text-[clamp(2.2rem,1rem+4.75vw,5rem)]">
           {reduce ? (
             "Quantitative Analysis for Indian Market Indices"

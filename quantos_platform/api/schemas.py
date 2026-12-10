@@ -209,9 +209,16 @@ class IndexReading(Model):
     lines: list[str]
 
 
+class LivePrices(Model):
+    """Intraday prices from the last run in NSE hours; present only while they are newer than the last close."""
+    ts: str
+    quotes: list[LiveQuote]
+
+
 class Today(Model):
     as_of: str | None = None
     built: str | None = None
+    live: LivePrices | None = None
     indices: list[IndexBrief]
     readings: list[IndexReading]
     risk: Risk | None = None

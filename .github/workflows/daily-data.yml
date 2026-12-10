@@ -1,4 +1,7 @@
 name: Daily data refresh
+# The run name carries the mode, so the on-time scheduler (Cloudflare Worker, docs/live-updates-plan.md) can tell
+# whether today's close run succeeded before it starts a backup.
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('{0} ({1})', inputs.mode, inputs.jobs) || format('scheduled ({0})', github.event.schedule) }}
 
 # Runs the data and model jobs on GitHub's machines, so the public site stays current without the owner's Mac.
 # State between runs (parquet history, models, the status DB) lives in the data-latest release, not in git.
@@ -13,8 +16,11 @@ on:
                               # finds nothing and this one fills the gap
   workflow_dispatch:
     inputs:
+      mode:
+        description: Label for this run (india-prices, india-close, us-prices, us-close, backup, manual)
+        default: manual
       jobs:
-        description: Jobs to run, in order (india, vol, us_equities, analytics, playbook)
+        description: Jobs to run, in order (prices, us_prices, india, vol, us_equities, analytics, playbook)
         default: india vol us_equities analytics
       force:
         description: Rebuild even when the data looks fresh
@@ -34,6 +40,8 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.changed.outputs.changed }}
     timeout-minutes: 45
     env:
       QUANTOS_MODE: local
@@ -65,6 +73,9 @@ jobs:
           echo "force=$FORCE" >> "$GITHUB_OUTPUT"
           echo "Running: $jobs $FORCE"
 
+      - name: Mark the start
+        run: touch "$RUNNER_TEMP/started"
+
       - name: Run jobs
         id: run
         # keep going when one job fails so the others' data is still saved and published; fail the run afterwards
@@ -75,7 +86,16 @@ jobs:
         if: always()
         run: python -m quantos_platform.jobs status
 
+      - name: Anything new?
+        id: changed
+        # a prices run on a holiday or outside NSE hours writes nothing: then there is nothing to save or publish
+        run: |
+          n=$(find data -type f -newer "$RUNNER_TEMP/started" -not -path 'data/system/*' | wc -l)
+          echo "changed=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "$n data files changed"
+
       - name: Save data to the data-latest release
+        if: steps.changed.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/data_bundle.sh push
@@ -93,5 +113,5 @@ jobs:
 
   deploy:
     needs: refresh
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.refresh.outputs.changed == 'true' }}
     uses: ./.github/workflows/deploy-site.yml

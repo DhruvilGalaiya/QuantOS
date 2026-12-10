@@ -148,6 +148,14 @@ def _risk() -> dict | None:
             "turbulence_pct": now.get("turbulence_pct"), "avg_corr_pct": now.get("avg_corr_pct")}
 
 
+def _live(as_of: str | None) -> dict | None:
+    """Intraday prices, only while they are from a session after the last stored close."""
+    p = read_json("live_prices.json")
+    if not p.get("quotes") or not as_of or str(p.get("date", "")) <= str(as_of)[:10]:
+        return None
+    return {"ts": p["ts"], "quotes": p["quotes"]}
+
+
 def build() -> dict:
     """The Today payload. Empty `indices` means the analytics job has not run yet."""
     brief = read_json("today.json")
@@ -157,6 +165,7 @@ def build() -> dict:
     return {
         "as_of": as_of,
         "built": brief.get("built"),
+        "live": _live(as_of),
         "indices": [_index(sym, d) for sym, d in symbols.items()],
         "readings": _readings(symbols),
         "risk": _risk(),

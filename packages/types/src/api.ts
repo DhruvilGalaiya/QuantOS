@@ -755,6 +755,16 @@ export interface components {
              */
             message: string;
         };
+        /**
+         * LivePrices
+         * @description Intraday prices from the last run in NSE hours; present only while they are newer than the last close.
+         */
+        LivePrices: {
+            /** Ts */
+            ts: string;
+            /** Quotes */
+            quotes: components["schemas"]["LiveQuote"][];
+        };
         /** LiveQuote */
         LiveQuote: {
             /** Symbol */
@@ -1582,6 +1592,7 @@ export interface components {
             as_of?: string | null;
             /** Built */
             built?: string | null;
+            live?: components["schemas"]["LivePrices"] | null;
             /** Indices */
             indices: components["schemas"]["IndexBrief"][];
             /** Readings */

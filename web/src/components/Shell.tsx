@@ -5,6 +5,7 @@ import { NavLink, Outlet, useNavigate } from "react-router";
 import { CommandPalette } from "@/components/CommandPalette";
 import { useRoute } from "@/lib/api";
 import { useLiveTicks } from "@/lib/auth";
+import { livePrice, liveTime } from "@/lib/live";
 import { day, level, pct, tone } from "@/lib/format";
 import { ALL_NAV, NAV } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
@@ -12,15 +13,20 @@ import { cn } from "@/lib/utils";
 
 function MarketStatus() {
   const { data } = useRoute("meta");
+  const { data: today } = useRoute("today");
   const { ticks, connected } = useLiveTicks();
   if (!data) return null;
+  const intraday = data.mode === "static" && liveTime(today) != null;
   const live = data.mode !== "static";
   const open = live && (ticks?.market_open ?? data.market_open);
   const streaming = ticks != null && connected;
   return (
-    <span className="flex items-center gap-2 text-muted-foreground" title={live ? (streaming ? "Live prices from Upstox" : undefined) : "Public site: end-of-day data"}>
-      <span className={cn("size-1.5 rounded-full", open ? "bg-up" : "bg-faint", streaming && open && "live-dot")} aria-hidden />
-      {open ? (streaming ? "Live, NSE open" : "NSE open") : live ? "NSE closed" : "End-of-day data"}
+    <span
+      className="flex items-center gap-2 text-muted-foreground"
+      title={live ? (streaming ? "Live prices from Upstox" : undefined) : intraday ? "Prices update about every two hours while NSE is open" : "Public site: end-of-day data"}
+    >
+      <span className={cn("size-1.5 rounded-full", open || intraday ? "bg-up" : "bg-faint", streaming && open && "live-dot")} aria-hidden />
+      {open ? (streaming ? "Live, NSE open" : "NSE open") : live ? "NSE closed" : intraday ? "Intraday prices" : "End-of-day data"}
     </span>
   );
 }
@@ -52,21 +58,23 @@ function Ticker() {
   if (ticks?.quotes.length) return <LiveTicker />;
   if (!data?.indices.length) return null;
   const vix = data.indices.find((i) => i.vol.vix != null)?.vol.vix;
+  const liveVix = livePrice(data, "INDIA_VIX")?.price;
   return (
-    <ul className="hidden items-center gap-5 font-mono text-[12.5px] lg:flex" aria-label="Index levels at last close">
-      {data.indices.map((i) => (
-        <li key={i.symbol} className="flex items-baseline gap-2">
-          <span className="text-muted-foreground">{i.name}</span>
-          <span className="num">{level(i.market.close)}</span>
-          <span className={cn("num", { up: "text-up", down: "text-down", flat: "text-muted-foreground" }[tone(i.market.change_pct)])}>
-            {pct(i.market.change_pct, 2, true)}
-          </span>
-        </li>
-      ))}
-      {vix != null && (
+    <ul className="hidden items-center gap-5 font-mono text-[12.5px] lg:flex" aria-label={data.live ? "Index levels, intraday" : "Index levels at last close"}>
+      {data.indices.map((i) => {
+        const p = livePrice(data, i.symbol) ?? { price: i.market.close, change_pct: i.market.change_pct };
+        return (
+          <li key={i.symbol} className="flex items-baseline gap-2">
+            <span className="text-muted-foreground">{i.name}</span>
+            <span className="num">{level(p.price)}</span>
+            <span className={cn("num", { up: "text-up", down: "text-down", flat: "text-muted-foreground" }[tone(p.change_pct)])}>{pct(p.change_pct, 2, true)}</span>
+          </li>
+        );
+      })}
+      {(liveVix ?? vix) != null && (
         <li className="flex items-baseline gap-2">
           <span className="text-muted-foreground">India VIX</span>
-          <span className="num">{level(vix * 100, 2)}</span>
+          <span className="num">{level(liveVix ?? vix! * 100, 2)}</span>
         </li>
       )}
     </ul>
@@ -147,7 +155,11 @@ export function Shell() {
           <Ticker />
           <div className="ml-auto flex items-center gap-4 text-[12.5px]">
             <MarketStatus />
-            {today?.as_of && <span className="hidden text-muted-foreground sm:inline">Close of {day(today.as_of)}</span>}
+            {liveTime(today) ? (
+              <span className="hidden text-muted-foreground sm:inline">Prices at {liveTime(today)}</span>
+            ) : (
+              today?.as_of && <span className="hidden text-muted-foreground sm:inline">Close of {day(today.as_of)}</span>
+            )}
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}

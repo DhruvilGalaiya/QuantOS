@@ -2216,6 +2216,28 @@
     ],
     "title": "JobSummary"
    },
+   "LivePrices": {
+    "properties": {
+     "ts": {
+      "type": "string",
+      "title": "Ts"
+     },
+     "quotes": {
+      "items": {
+       "$ref": "#/components/schemas/LiveQuote"
+      },
+      "type": "array",
+      "title": "Quotes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ts",
+     "quotes"
+    ],
+    "title": "LivePrices",
+    "description": "Intraday prices from the last run in NSE hours; present only while they are newer than the last close."
+   },
    "LiveQuote": {
     "properties": {
      "symbol": {
@@ -5193,6 +5215,16 @@
        }
       ],
       "title": "Built"
+     },
+     "live": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LivePrices"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "indices": {
       "items": {

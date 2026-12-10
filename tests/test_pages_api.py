@@ -156,3 +156,15 @@ def test_events_route():
     assert len(b["events"]) >= 10
     e = b["events"][0]
     assert set(e["stats"]) == {"h1", "h5", "h21", "h63"} and len(e["path"]["offsets"]) == len(e["path"]["mean"])
+
+
+def test_live_prices_show_only_when_newer_than_the_last_close(monkeypatch):
+    from quantos_platform.services import today as t
+
+    payload = {"ts": "2026-12-10T11:15:00+05:30", "date": "2026-12-10",
+               "quotes": [{"symbol": "NIFTY_50", "name": "NIFTY 50", "ltp": 26000.0, "prev_close": 25900.0,
+                           "change_pct": 0.00386}]}
+    monkeypatch.setattr(t, "read_json", lambda name: payload if name == "live_prices.json" else {})
+    assert t._live("2026-12-09")["quotes"][0]["ltp"] == 26000.0
+    assert t._live("2026-12-10") is None      # the close run has stored that day: closes win
+    assert t._live(None) is None

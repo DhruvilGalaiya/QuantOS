@@ -7,6 +7,7 @@ import { PriceCone } from "@/components/charts/PriceCone";
 import { ErrorBox, Note, Panel, Pill, Rich, Section, Skeleton, StatList, type StatRow, TableFrame, Term } from "@/components/kit";
 import { DATA_SOURCE, useRoute } from "@/lib/api";
 import { DASH, day, level, pct, pts, rupees, share, stamp, tone } from "@/lib/format";
+import { type LivePrice, livePrice } from "@/lib/live";
 import { ALL_NAV } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
@@ -63,9 +64,22 @@ function indexRows(i: IndexBrief): StatRow[] {
 
 /** One index: price, regime and state, the chart with the option-implied range, and its numbers.
  * `wide` is the full-width Today layout (taller chart, numbers in two columns, `picker` top right). */
-export function IndexPanel({ i, heading: H = "h2", wide = false, picker }: { i: IndexBrief; heading?: "h1" | "h2" | "h3"; wide?: boolean; picker?: ReactNode }) {
+export function IndexPanel({
+  i,
+  heading: H = "h2",
+  wide = false,
+  picker,
+  live,
+}: {
+  i: IndexBrief;
+  heading?: "h1" | "h2" | "h3";
+  wide?: boolean;
+  picker?: ReactNode;
+  live?: LivePrice | null;
+}) {
   const m = i.market;
-  const t = tone(m.change_pct);
+  const shown = live ?? { price: m.close, change_pct: m.change_pct };
+  const t = tone(shown.change_pct);
   const rows = indexRows(i);
   const half = Math.ceil(rows.length / 2);
   return (
@@ -74,8 +88,8 @@ export function IndexPanel({ i, heading: H = "h2", wide = false, picker }: { i: 
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <H className="flex flex-wrap items-baseline gap-x-3 text-[15px] font-medium text-muted-foreground">
             <span>{i.name}</span>
-            <span className="num">{level(m.close)}</span>
-            <span className={cn("num", t === "up" && "text-up", t === "down" && "text-down")}>{pct(m.change_pct, 2, true)}</span>
+            <span className="num">{level(shown.price)}</span>
+            <span className={cn("num", t === "up" && "text-up", t === "down" && "text-down")}>{pct(shown.change_pct, 2, true)}</span>
           </H>
           {picker}
         </div>
@@ -340,7 +354,7 @@ export function TodayPage() {
   const pick = (symbol: string) => setParams(symbol === data.indices[0].symbol ? {} : { index: symbol }, { replace: true, preventScrollReset: true });
   return (
     <>
-      <IndexPanel key={picked.symbol} i={picked} heading="h1" wide picker={<IndexPicker indices={data.indices} value={picked.symbol} onChange={pick} />} />
+      <IndexPanel key={picked.symbol} i={picked} heading="h1" wide live={livePrice(data, picked.symbol)} picker={<IndexPicker indices={data.indices} value={picked.symbol} onChange={pick} />} />
 
       <ExpectedMoves indices={data.indices} />
 

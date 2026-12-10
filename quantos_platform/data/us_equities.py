@@ -103,9 +103,12 @@ def update_us_asset(symbol: str) -> pd.DataFrame:
 
     # A split/dividend re-adjusts Yahoo's whole history: if the overlap no
     # longer agrees with what is stored, replace the file with a full download.
+    # The newest stored bar is left out of that check: an intraday run stores the day's bar so far, and its
+    # final close differs for ordinary reasons.
     if len(old):
-        overlap = old.assign(timestamp=pd.to_datetime(old["timestamp"])).merge(
-            new, on="timestamp", suffixes=("_old", "_new"))
+        settled = old.assign(timestamp=pd.to_datetime(old["timestamp"]))
+        settled = settled[settled["timestamp"] < settled["timestamp"].max()]
+        overlap = settled.merge(new, on="timestamp", suffixes=("_old", "_new"))
         if len(overlap) and ((overlap["close_new"] / overlap["close_old"] - 1).abs() > 0.005).any():
             old = pd.DataFrame(columns=new.columns)
             full = download_us_asset(symbol).reset_index()
